@@ -1,13 +1,17 @@
 /* ============ SETTINGS: change these two lines ============ */
 // Your WhatsApp number with country code, digits only (example: 919876543210)
-var WHATSAPP_NUMBER = "918766386613";
+var WHATSAPP_NUMBER = "91XXXXXXXXXX";
 // Optional: a Formspree (or similar) form URL. If you fill this, leads are sent there instead of WhatsApp.
 var FORM_ENDPOINT = "";
+// Link of your partner's credit score page (where the customer enters the OTP). Example: "https://partner-site.com/credit-score"
+var CREDIT_SCORE_URL = "";
 /* ========================================================= */
 
 (function () {
   "use strict";
 
+  document.documentElement.classList.add("js");
+  var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var $ = function (id) { return document.getElementById(id); };
 
   var LOAN_NAMES = {
@@ -203,6 +207,134 @@ var FORM_ENDPOINT = "";
       window.open("https://wa.me/" + WHATSAPP_NUMBER + "?text=" + encodeURIComponent(msg), "_blank", "noopener");
       statusEl.className = "status ok";
       statusEl.textContent = "WhatsApp is opening with your details. Press send there to finish.";
+    });
+  }
+
+  /* ---------- Hero slider ---------- */
+  var slider = document.querySelector(".hero-slider");
+  if (slider) {
+    var slides = slider.querySelectorAll(".slide");
+    var dotBtns = slider.querySelectorAll(".dot-btn");
+    var idx = 0, timer = null;
+
+    var go = function (n) {
+      idx = (n + slides.length) % slides.length;
+      slides.forEach(function (sl, i) {
+        var on = i === idx;
+        sl.classList.toggle("active", on);
+        sl.setAttribute("aria-hidden", on ? "false" : "true");
+        sl.querySelectorAll("a").forEach(function (a) { a.tabIndex = on ? 0 : -1; });
+      });
+      dotBtns.forEach(function (d, i) {
+        if (i === idx) d.setAttribute("aria-current", "true"); else d.removeAttribute("aria-current");
+      });
+    };
+    var stop = function () { if (timer) { clearInterval(timer); timer = null; } };
+    var start = function () { if (reduceMotion || timer) return; timer = setInterval(function () { go(idx + 1); }, 6000); };
+
+    $("prevSlide").addEventListener("click", function () { go(idx - 1); });
+    $("nextSlide").addEventListener("click", function () { go(idx + 1); });
+    dotBtns.forEach(function (d, i) { d.addEventListener("click", function () { go(i); }); });
+    slider.addEventListener("mouseenter", stop);
+    slider.addEventListener("mouseleave", start);
+    slider.addEventListener("focusin", stop);
+    slider.addEventListener("focusout", start);
+
+    var x0 = null;
+    slider.addEventListener("touchstart", function (e) { x0 = e.touches[0].clientX; stop(); }, { passive: true });
+    slider.addEventListener("touchend", function (e) {
+      if (x0 !== null) {
+        var dx = e.changedTouches[0].clientX - x0;
+        if (Math.abs(dx) > 50) go(idx + (dx < 0 ? 1 : -1));
+      }
+      x0 = null; start();
+    }, { passive: true });
+
+    go(0);
+    start();
+  }
+
+  /* ---------- Scroll reveal ---------- */
+  var revealEls = document.querySelectorAll(".section .wrap > *, .cta-inner, .stats-grid > *");
+  if ("IntersectionObserver" in window && !reduceMotion) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); }
+      });
+    }, { threshold: 0.12 });
+    revealEls.forEach(function (el, i) {
+      el.classList.add("reveal");
+      el.style.transitionDelay = (el.parentElement && el.parentElement.classList.contains("stats-grid")) ? (i % 4) * 90 + "ms" : "0ms";
+      io.observe(el);
+    });
+  }
+
+  /* ---------- Count-up numbers ---------- */
+  var counters = document.querySelectorAll("[data-count]");
+  var runCount = function (el) {
+    var target = Number(el.getAttribute("data-count"));
+    var suffix = el.getAttribute("data-suffix") || "";
+    if (reduceMotion) { el.textContent = target.toLocaleString("en-IN") + suffix; return; }
+    var t0 = null, dur = 1600;
+    var step = function (ts) {
+      if (t0 === null) t0 = ts;
+      var p = Math.min((ts - t0) / dur, 1);
+      var eased = 1 - Math.pow(1 - p, 3);
+      el.textContent = Math.round(target * eased).toLocaleString("en-IN") + (p === 1 ? suffix : "");
+      if (p < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  };
+  if ("IntersectionObserver" in window) {
+    var co = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) { if (en.isIntersecting) { runCount(en.target); co.unobserve(en.target); } });
+    }, { threshold: 0.6 });
+    counters.forEach(function (c) { co.observe(c); });
+  }
+
+  /* ---------- Credit score form ---------- */
+  var cform = $("creditForm"), cstatus = $("creditStatus");
+  if (cform) {
+    var cErr = function (field, message) {
+      var el = cform.querySelector('.err[data-for="' + field + '"]');
+      var input = cform.elements[field];
+      if (el) el.textContent = message || "";
+      if (input && input.classList) input.classList.toggle("invalid", !!message);
+    };
+    cform.elements.cmobile.addEventListener("input", function (e) {
+      e.target.value = e.target.value.replace(/\D/g, "").slice(0, 10);
+    });
+    cform.addEventListener("submit", function (e) {
+      e.preventDefault();
+      cstatus.textContent = ""; cstatus.className = "status";
+      var name = cform.elements.cname.value.trim();
+      var mobile = cform.elements.cmobile.value.trim();
+      var ok = true;
+      ["cname", "cmobile", "cconsent"].forEach(function (f) { cErr(f, ""); });
+      if (name.length < 2) { cErr("cname", "Enter your full name."); ok = false; }
+      if (!/^[6-9]\d{9}$/.test(mobile)) { cErr("cmobile", "Enter a 10-digit Indian mobile number starting with 6, 7, 8 or 9."); ok = false; }
+      if (!cform.elements.cconsent.checked) { cErr("cconsent", "Tick this box to continue."); ok = false; }
+      if (!ok) return;
+
+      // Save the lead if a form service is set (does not block the credit score step)
+      if (FORM_ENDPOINT) {
+        fetch(FORM_ENDPOINT, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Accept": "application/json" },
+          body: JSON.stringify({ name: name, mobile: mobile, loanType: "Credit score check", amount: "" })
+        }).catch(function () {});
+      }
+
+      if (CREDIT_SCORE_URL) {
+        window.open(CREDIT_SCORE_URL, "_blank", "noopener");
+        cstatus.className = "status ok";
+        cstatus.textContent = "Opening the verification page. Enter the OTP there to see your score.";
+      } else {
+        var msg = "Credit score check request\nName: " + name + "\nMobile: " + mobile;
+        window.open("https://wa.me/" + WHATSAPP_NUMBER + "?text=" + encodeURIComponent(msg), "_blank", "noopener");
+        cstatus.className = "status ok";
+        cstatus.textContent = "Your request is ready on WhatsApp. Press send to continue.";
+      }
     });
   }
 })();
