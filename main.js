@@ -1,8 +1,8 @@
-/* ============ SETTINGS: change these two lines ============ */
-// Your WhatsApp number with country code, digits only (example: 919876543210)
+/* ============ SETTINGS: change these lines ============ */
+// Your WhatsApp number with country code, digits only. Example: "919876543210"
 var WHATSAPP_NUMBER = "918766386613";
-// Optional: a Formspree (or similar) form URL. If you fill this, leads are sent there instead of WhatsApp.
-var FORM_ENDPOINT = "...";
+// Leave this empty. Leads go to your WhatsApp number above.
+var FORM_ENDPOINT = "";
 // Link of your partner's credit score page (where the customer enters the OTP). Example: "https://partner-site.com/credit-score"
 var CREDIT_SCORE_URL = "https://www.cibil.com/freecibilscore";
 /* ========================================================= */
@@ -14,39 +14,30 @@ var CREDIT_SCORE_URL = "https://www.cibil.com/freecibilscore";
   var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var $ = function (id) { return document.getElementById(id); };
 
-  var LOAN_NAMES = {
-    "used-car": "Used car loan",
-    "car-against": "Loan against car",
-    "top-up": "Top-up loan",
-    "personal": "Personal loan"
-  };
+  // Opens WhatsApp with the message, using the number from the settings at the top
+  function openWhatsApp(msg, statusEl, fallbackIntro) {
+    if (WHATSAPP_NUMBER.indexOf("X") !== -1) {
+      statusEl.className = "status bad";
+      statusEl.textContent = "The WhatsApp number is not set yet. Please contact us from the Contact page.";
+      return;
+    }
+    var url = "https://wa.me/" + WHATSAPP_NUMBER + "?text=" + encodeURIComponent(msg);
 
-  // Starting examples for each loan type (amount in rupees, tenure in months, rate in % per year)
-  var PRESETS = {
-    "used-car":    { amount: 600000, tenure: 60, rate: 11 },
-    "car-against": { amount: 300000, tenure: 48, rate: 13 },
-    "top-up":      { amount: 200000, tenure: 48, rate: 12.5 },
-    "personal":    { amount: 300000, tenure: 36, rate: 14 }
-  };
+    if (fallbackIntro) {
+      statusEl.className = "status bad";
+      statusEl.textContent = fallbackIntro;
+      var a = document.createElement("a");
+      a.className = "btn btn-black";
+      a.style.margin = "10px 10px 0 0";
+      a.href = url; a.target = "_blank"; a.rel = "noopener";
+      a.textContent = "Send on WhatsApp";
+      statusEl.appendChild(a);
+      return;
+    }
 
-  function inr(n) { return "₹" + Math.round(n).toLocaleString("en-IN"); }
-
-  function words(n) {
-    if (n >= 10000000) return "₹" + (n / 10000000).toFixed(2).replace(/\.?0+$/, "") + " Cr";
-    if (n >= 100000) return "₹" + (n / 100000).toFixed(2).replace(/\.?0+$/, "") + " lakh";
-    return inr(n);
-  }
-
-  function durationText(m) {
-    var y = Math.floor(m / 12), r = m % 12, s = "";
-    if (y) s += y + (y === 1 ? " year" : " years");
-    if (r) s += (s ? " " : "") + r + " months";
-    return s;
-  }
-
-  function setFill(input) {
-    var pct = ((input.value - input.min) / (input.max - input.min)) * 100;
-    input.style.setProperty("--fill", pct + "%");
+    window.open(url, "_blank", "noopener");
+    statusEl.className = "status ok";
+    statusEl.textContent = "WhatsApp is opening with your details. Press send there to finish.";
   }
 
   /* ---------- Mobile menu ---------- */
@@ -187,13 +178,19 @@ var CREDIT_SCORE_URL = "https://www.cibil.com/freecibilscore";
           headers: { "Content-Type": "application/json", "Accept": "application/json" },
           body: JSON.stringify(data)
         }).then(function (res) {
-          if (!res.ok) throw new Error("bad response");
+          if (!res.ok) {
+            return res.text().then(function (t) { throw new Error("HTTP " + res.status + " " + t); });
+          }
           form.reset();
           statusEl.className = "status ok";
           statusEl.textContent = "Request sent. We will call you on the number you gave.";
-        }).catch(function () {
-          statusEl.className = "status bad";
-          statusEl.textContent = "The request could not be sent. Check your internet and try again.";
+        }).catch(function (err) {
+          // The reason is shown in the browser console (F12) so you can fix the form link
+          if (window.console) console.error("Lead form failed:", FORM_ENDPOINT, err && err.message);
+          var fallbackMsg = "Loan request\nName: " + data.name + "\nMobile: " + data.mobile +
+            "\nCity: " + data.city + "\nLoan: " + data.loanType +
+            "\nAmount: ₹" + Number(data.amount).toLocaleString("en-IN");
+          openWhatsApp(fallbackMsg, statusEl, "We could not send this online. Please tap below to send your request on WhatsApp: ");
         });
         return;
       }
@@ -204,9 +201,7 @@ var CREDIT_SCORE_URL = "https://www.cibil.com/freecibilscore";
         "City: " + data.city + "\n" +
         "Loan: " + data.loanType + "\n" +
         "Amount: ₹" + Number(data.amount).toLocaleString("en-IN");
-      window.open("https://wa.me/" + WHATSAPP_NUMBER + "?text=" + encodeURIComponent(msg), "_blank", "noopener");
-      statusEl.className = "status ok";
-      statusEl.textContent = "WhatsApp is opening with your details. Press send there to finish.";
+      openWhatsApp(msg, statusEl);
     });
   }
 
@@ -322,7 +317,11 @@ var CREDIT_SCORE_URL = "https://www.cibil.com/freecibilscore";
           method: "POST",
           headers: { "Content-Type": "application/json", "Accept": "application/json" },
           body: JSON.stringify({ name: name, mobile: mobile, loanType: "Credit score check", amount: "" })
-        }).catch(function () {});
+        }).then(function (res) {
+          if (!res.ok && window.console) console.error("Credit form lead failed: HTTP " + res.status);
+        }).catch(function (err) {
+          if (window.console) console.error("Credit form lead failed:", err && err.message);
+        });
       }
 
       if (CREDIT_SCORE_URL) {
@@ -331,9 +330,7 @@ var CREDIT_SCORE_URL = "https://www.cibil.com/freecibilscore";
         cstatus.textContent = "Opening the verification page. Enter the OTP there to see your score.";
       } else {
         var msg = "Credit score check request\nName: " + name + "\nMobile: " + mobile;
-        window.open("https://wa.me/" + WHATSAPP_NUMBER + "?text=" + encodeURIComponent(msg), "_blank", "noopener");
-        cstatus.className = "status ok";
-        cstatus.textContent = "Your request is ready on WhatsApp. Press send to continue.";
+        openWhatsApp(msg, cstatus);
       }
     });
   }
