@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 270" role="img" aria-label="Stack of coins with an upward arrow">
+<ellipse cx="300" cy="244" rx="230" ry="12" fill="#fff" opacity=".12"/>
+<g>
+ <rect x="110" y="170" width="120" height="64" fill="#fff"/><ellipse cx="170" cy="234" rx="60" ry="14" fill="#e6e6e6"/><ellipse cx="170" cy="170" rx="60" ry="14" fill="#fff"/>
+ <rect x="110" y="132" width="120" height="38" fill="#D0121B"/><ellipse cx="170" cy="170" rx="60" ry="14" fill="#a90e15"/><ellipse cx="170" cy="132" rx="60" ry="14" fill="#D0121B"/>
+ <rect x="240" y="120" width="120" height="114" fill="#fff"/><ellipse cx="300" cy="234" rx="60" ry="14" fill="#e6e6e6"/><ellipse cx="300" cy="120" rx="60" ry="14" fill="#fff"/>
+ <rect x="240" y="80" width="120" height="40" fill="#D0121B"/><ellipse cx="300" cy="120" rx="60" ry="14" fill="#a90e15"/><ellipse cx="300" cy="80" rx="60" ry="14" fill="#D0121B"/>
+ <rect x="370" y="150" width="120" height="84" fill="#fff"/><ellipse cx="430" cy="234" rx="60" ry="14" fill="#e6e6e6"/><ellipse cx="430" cy="150" rx="60" ry="14" fill="#fff"/>
+ <rect x="370" y="110" width="120" height="40" fill="#D0121B"/><ellipse cx="430" cy="150" rx="60" ry="14" fill="#a90e15"/><ellipse cx="430" cy="110" rx="60" ry="14" fill="#D0121B"/>
+</g>
+<path d="M300 20 L336 58 H314 V68 H286 V58 H264 Z" fill="#fff"/>
+</svg>
