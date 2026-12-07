@@ -1,10 +1,10 @@
 /* ============ SETTINGS: change these two lines ============ */
 // Your WhatsApp number with country code, digits only (example: 919876543210)
-var WHATSAPP_NUMBER = "91XXXXXXXXXX";
+var WHATSAPP_NUMBER = "918766386613";
 // Optional: a Formspree (or similar) form URL. If you fill this, leads are sent there instead of WhatsApp.
-var FORM_ENDPOINT = "";
+var FORM_ENDPOINT = "support@rupeevo.com";
 // Link of your partner's credit score page (where the customer enters the OTP). Example: "https://partner-site.com/credit-score"
-var CREDIT_SCORE_URL = "";
+var CREDIT_SCORE_URL = "https://www.cibil.com/freecibilscore";
 /* ========================================================= */
 
 (function () {
