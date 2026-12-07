@@ -14,6 +14,41 @@ var CREDIT_SCORE_URL = "https://www.cibil.com/freecibilscore";
   var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var $ = function (id) { return document.getElementById(id); };
 
+  var LOAN_NAMES = {
+    "used-car": "Used car loan",
+    "car-against": "Loan against car",
+    "top-up": "Top-up loan",
+    "personal": "Personal loan"
+  };
+
+  // Starting examples for each loan type (amount in rupees, tenure in months, rate in % per year)
+  var PRESETS = {
+    "used-car":    { amount: 600000, tenure: 60, rate: 11 },
+    "car-against": { amount: 300000, tenure: 48, rate: 13 },
+    "top-up":      { amount: 200000, tenure: 48, rate: 12.5 },
+    "personal":    { amount: 300000, tenure: 36, rate: 14 }
+  };
+
+  function inr(n) { return "₹" + Math.round(n).toLocaleString("en-IN"); }
+
+  function words(n) {
+    if (n >= 10000000) return "₹" + (n / 10000000).toFixed(2).replace(/\.?0+$/, "") + " Cr";
+    if (n >= 100000) return "₹" + (n / 100000).toFixed(2).replace(/\.?0+$/, "") + " lakh";
+    return inr(n);
+  }
+
+  function durationText(m) {
+    var y = Math.floor(m / 12), r = m % 12, s = "";
+    if (y) s += y + (y === 1 ? " year" : " years");
+    if (r) s += (s ? " " : "") + r + " months";
+    return s;
+  }
+
+  function setFill(input) {
+    var pct = ((input.value - input.min) / (input.max - input.min)) * 100;
+    input.style.setProperty("--fill", pct + "%");
+  }
+
   // Opens WhatsApp with the message, using the number from the settings at the top
   function openWhatsApp(msg, statusEl, fallbackIntro) {
     if (WHATSAPP_NUMBER.indexOf("X") !== -1) {
