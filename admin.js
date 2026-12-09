@@ -79,6 +79,12 @@
           app.innerHTML = '<div class="login"><div class="card"><h2>Setup needed</h2><p>Open <b>supabase-config.json</b> in your GitHub repository and paste your Supabase project URL and anon key. Then reload this page.</p></div></div>';
           return;
         }
+        var secret = /^sb_secret_/.test(cfg.anonKey);
+        try { var parts = cfg.anonKey.split("."); if (parts.length === 3 && JSON.parse(atob(parts[1].replace(/-/g, "+").replace(/_/g, "/"))).role === "service_role") secret = true; } catch (x) { /* not a JWT */ }
+        if (secret) {
+          app.innerHTML = '<div class="login"><div class="card"><h2>Wrong key in supabase-config.json</h2><p>That is a <b>secret</b> key and it is visible to everyone. Remove it from GitHub, put the <b>publishable</b> key there instead, and rotate the secret key in Supabase (Settings → API Keys).</p></div></div>';
+          return;
+        }
         if (!window.supabase) { app.innerHTML = '<p style="padding:40px;text-align:center">Could not load the admin library. Check your internet and reload.</p>'; return; }
         sb = window.supabase.createClient(cfg.url, cfg.anonKey);
         return sb.auth.getSession().then(function (r) {

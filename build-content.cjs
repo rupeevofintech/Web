@@ -196,6 +196,18 @@ function storiesListPage(stories) {
   return page({ title: `Web stories | ${NAME}`, desc: "Quick visual stories on car loans, EMI and personal loans.", urlPath: "/web-stories", inner });
 }
 
+function keyProblem(k) {
+  if (/^sb_secret_/.test(k)) return "This is a SECRET key.";
+  const parts = String(k).split(".");
+  if (parts.length === 3) {
+    try {
+      const role = JSON.parse(Buffer.from(parts[1], "base64url").toString("utf8")).role;
+      if (role === "service_role") return "This is the service_role key.";
+    } catch (e) { /* not a readable JWT */ }
+  }
+  return "";
+}
+
 /* ---------- main ---------- */
 async function loadPosts() {
   if (process.env.CONTENT_FIXTURE) {
@@ -206,8 +218,19 @@ async function loadPosts() {
   const cfg = JSON.parse(fs.readFileSync(cfgPath, "utf8"));
   if (!cfg.url || !cfg.anonKey || /YOUR/i.test(cfg.url + cfg.anonKey)) return null;
 
+  // Safety: a secret key must never sit in this public file
+  const bad = keyProblem(cfg.anonKey);
+  if (bad) {
+    console.error("STOP: supabase-config.json has the wrong key. " + bad + "\n" +
+      "Put only the PUBLISHABLE key (sb_publishable_...) or the legacy anon key there, then rotate the key you pasted by mistake in Supabase (Settings > API Keys).");
+    process.exit(1);
+  }
+
   const endpoint = `${cfg.url.replace(/\/$/, "")}/rest/v1/posts?select=*&status=eq.published&order=published_at.desc&limit=1000`;
-  const res = await fetch(endpoint, { headers: { apikey: cfg.anonKey, Authorization: `Bearer ${cfg.anonKey}` } });
+  // New publishable keys (sb_publishable_...) are not JWTs, so they go in the apikey header only.
+  const headers = { apikey: cfg.anonKey };
+  if (/^eyJ/.test(cfg.anonKey)) headers.Authorization = `Bearer ${cfg.anonKey}`;
+  const res = await fetch(endpoint, { headers });
   if (!res.ok) throw new Error(`Supabase returned ${res.status}: ${await res.text()}`);
   return res.json();
 }
