@@ -1,0 +1,7 @@
+{
+  "name": "rupeevo-site",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": { "build": "node build-content.cjs" },
+  "engines": { "node": ">=18" }
+}

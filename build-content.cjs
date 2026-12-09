@@ -1,0 +1,274 @@
+/*
+  Runs on Vercel at every deploy ("node build-content.cjs").
+  1. Copies the static site into /dist
+  2. Reads PUBLISHED blog posts and web stories from Supabase
+  3. Writes their pages into /dist, and updates the blog list, web stories list, home page and sitemap
+
+  If Supabase is not set up yet, the site is simply copied as it is.
+  If Supabase is set up but cannot be reached, the build STOPS, so the old live site stays online.
+*/
+const fs = require("fs");
+const path = require("path");
+
+const ROOT = __dirname;
+const DIST = path.join(ROOT, "dist");
+const SITE = "https://rupeevo.com";
+const NAME = "Rupeevo";
+const EXCLUDE = new Set(["dist", "node_modules", ".git", ".vercel", "templates", "supabase",
+  "build-content.cjs", "package.json", "package-lock.json", "README.md", "fixture.json"]);
+
+/* ---------- helpers ---------- */
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) =>
+  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const dateText = (iso) => new Date(iso).toLocaleDateString("en-IN",
+  { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" });
+const dateIso = (iso) => new Date(iso).toISOString().slice(0, 10);
+const isHttps = (u) => typeof u === "string" && /^https:\/\//i.test(u.trim());
+
+function copyStatic() {
+  fs.rmSync(DIST, { recursive: true, force: true });
+  fs.mkdirSync(DIST, { recursive: true });
+  for (const name of fs.readdirSync(ROOT)) {
+    if (EXCLUDE.has(name)) continue;
+    fs.cpSync(path.join(ROOT, name), path.join(DIST, name), { recursive: true });
+  }
+}
+
+function write(rel, content) {
+  const full = path.join(DIST, rel);
+  fs.mkdirSync(path.dirname(full), { recursive: true });
+  fs.writeFileSync(full, content, "utf8");
+}
+
+/* ---------- HTML sanitizer for blog bodies (allow-list) ---------- */
+const ALLOWED = {
+  p: [], h2: [], h3: [], h4: [], strong: [], b: [], em: [], i: [], u: [], br: [], hr: [],
+  ul: [], ol: [], li: [], blockquote: [], a: ["href", "title"], img: ["src", "alt", "title"],
+  figure: [], figcaption: [], span: [], div: [], code: [], pre: [],
+};
+const safeUrl = (u) => /^(https?:|mailto:|tel:|\/|#)/i.test(u.trim());
+
+function sanitize(html) {
+  html = String(html || "")
+    .replace(/<!--[\s\S]*?-->/g, "")
+    .replace(/<(script|style|iframe|object|embed|noscript|form|svg|math)\b[\s\S]*?<\/\1\s*>/gi, "");
+  return html.replace(/<\/?([a-zA-Z][a-zA-Z0-9]*)\b([^>]*)>/g, (m, rawName, attrs) => {
+    const name = rawName.toLowerCase();
+    if (!(name in ALLOWED)) return "";
+    if (m.startsWith("</")) return `</${name}>`;
+    let out = "";
+    const re = /([a-zA-Z_:][-a-zA-Z0-9_:.]*)\s*(?:=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g;
+    let a;
+    while ((a = re.exec(attrs))) {
+      const an = a[1].toLowerCase();
+      const val = a[2] !== undefined ? a[2] : a[3] !== undefined ? a[3] : a[4] !== undefined ? a[4] : "";
+      if (!ALLOWED[name].includes(an)) continue;
+      if ((an === "href" || an === "src") && !safeUrl(val)) continue;
+      out += ` ${an}="${esc(val.replace(/&amp;/g, "&"))}"`;
+    }
+    if (name === "a") out += ' rel="noopener"';
+    if (name === "img") out += ' loading="lazy"';
+    return `<${name}${out}>`;
+  });
+}
+
+/* ---------- templates (made by build.py) ---------- */
+const tpl = (n) => fs.readFileSync(path.join(ROOT, "templates", n), "utf8");
+let HEAD, HEADER, FOOTER, CTA, STATIC_POSTS;
+
+function page({ title, desc, urlPath, inner, headExtra = "" }) {
+  let head = HEAD.replace(/\{\{TITLE\}\}/g, esc(title)).replace(/\{\{DESC\}\}/g, esc(desc)).replace(/\{\{PATH\}\}/g, urlPath);
+  if (headExtra) head = head.replace("</head>", headExtra + "\n</head>");
+  return head + HEADER + inner + FOOTER;
+}
+
+const pageHero = (h1, lead, crumbs) =>
+  `<section class="page-hero"><div class="wrap"><p class="crumbs">${crumbs}</p><h1>${esc(h1)}</h1><p class="lead">${esc(lead)}</p></div></section>\n`;
+
+/* ---------- blog ---------- */
+function blogPostPage(p) {
+  const url = `${SITE}/blog/${p.slug}`;
+  const cover = isHttps(p.cover_url) ? `<img src="${esc(p.cover_url)}" alt="${esc(p.title)}" width="1200" height="630">` : "";
+  const ld = {
+    "@context": "https://schema.org", "@type": "Article", headline: p.title,
+    description: p.description || "", datePublished: p.published_at,
+    dateModified: p.updated_at || p.published_at, mainEntityOfPage: url,
+    image: isHttps(p.cover_url) ? [p.cover_url] : undefined,
+    author: { "@type": "Organization", name: NAME },
+    publisher: { "@type": "Organization", name: NAME, logo: { "@type": "ImageObject", url: `${SITE}/images/logo-192.png` } },
+  };
+  const headExtra =
+    (isHttps(p.cover_url) ? `<meta property="og:image" content="${esc(p.cover_url)}">\n` : "") +
+    `<meta property="article:published_time" content="${esc(p.published_at)}">\n` +
+    `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>`;
+  const inner = pageHero(p.title, `Published ${dateText(p.published_at)}`,
+      '<a href="/">Home</a> / <a href="/blog">Blog</a> / Article') +
+    `<section class="section"><div class="wrap"><article class="prose">${cover}${sanitize(p.body)}
+  <p class="note">Want to see what a loan would cost you? <a class="link" href="/emi-calculator">Open the EMI calculator</a></p>
+</article></div></section>\n` + CTA;
+  return page({ title: `${p.title} | ${NAME}`, desc: p.description || p.title, urlPath: `/blog/${p.slug}`, inner, headExtra });
+}
+
+function blogListPage(blogs) {
+  const rows = blogs.map((p) =>
+    `<li><h2><a href="/blog/${p.slug}">${esc(p.title)}</a></h2><p>${esc(p.description)}</p><a class="link" href="/blog/${p.slug}">Read article</a></li>`).join("");
+  const inner = pageHero("Blog", "Guides on car loans, EMIs and personal loans in plain language.", '<a href="/">Home</a> / Blog') +
+    `<section class="section"><div class="wrap faq-wrap"><ul class="post-list" style="margin-top:0">${rows}</ul></div></section>\n`;
+  return page({ title: `Blog | ${NAME}`, desc: "Guides on car loans, EMI and personal loans in plain language.", urlPath: "/blog", inner });
+}
+
+/* ---------- web stories (AMP) ---------- */
+const AMP_BOILERPLATE =
+  '<style amp-boilerplate>body{-webkit-animation:-amp-start 8s steps(1,end) 0s 1 normal both;-moz-animation:-amp-start 8s steps(1,end) 0s 1 normal both;-ms-animation:-amp-start 8s steps(1,end) 0s 1 normal both;animation:-amp-start 8s steps(1,end) 0s 1 normal both}@-webkit-keyframes -amp-start{from{visibility:hidden}to{visibility:visible}}@-moz-keyframes -amp-start{from{visibility:hidden}to{visibility:visible}}@-ms-keyframes -amp-start{from{visibility:hidden}to{visibility:visible}}@-o-keyframes -amp-start{from{visibility:hidden}to{visibility:visible}}@keyframes -amp-start{from{visibility:hidden}to{visibility:visible}}</style><noscript><style amp-boilerplate>body{-webkit-animation:none;-moz-animation:none;-ms-animation:none;animation:none}</style></noscript>';
+
+const STORY_CSS =
+  "amp-story{font-family:'Helvetica Neue',Arial,sans-serif;color:#fff}" +
+  "amp-story-page{background:#000}" +
+  ".bgfill{background:linear-gradient(160deg,#D0121B,#000)}" +
+  ".shade{background:linear-gradient(to top,rgba(0,0,0,.88),rgba(0,0,0,0) 62%)}" +
+  "amp-story-grid-layer.txt{align-content:end;padding:24px 24px 72px}" +
+  ".txt h1,.txt h2{font-size:34px;line-height:1.08;font-weight:800;margin:0 0 12px}" +
+  ".txt p{font-size:19px;line-height:1.4;margin:0}" +
+  ".tag{display:inline-block;background:#D0121B;color:#fff;font-weight:700;font-size:13px;letter-spacing:.08em;text-transform:uppercase;padding:6px 10px;margin:0 0 14px}";
+
+function storyPage(p) {
+  const url = `${SITE}/web-stories/${p.slug}`;
+  const slides = (Array.isArray(p.slides) ? p.slides : []).filter((s) => s && (s.image || s.heading || s.text));
+  const poster = isHttps(p.cover_url) ? p.cover_url : (slides[0] && isHttps(slides[0].image) ? slides[0].image : "");
+  if (!poster || !slides.length) return null;
+
+  const pages = slides.map((s, i) => {
+    const img = isHttps(s.image)
+      ? `<amp-img src="${esc(s.image)}" layout="fill" object-fit="cover" alt="${esc(s.heading || p.title)}"></amp-img>` : "";
+    const hTag = i === 0 ? "h1" : "h2";
+    const text =
+      (i === 0 ? `<span class="tag" animate-in="fade-in" animate-in-duration="0.4s">${esc(NAME)}</span>` : "") +
+      (s.heading ? `<${hTag} animate-in="fly-in-bottom" animate-in-duration="0.6s">${esc(s.heading)}</${hTag}>` : "") +
+      (s.text ? `<p animate-in="fly-in-bottom" animate-in-delay="0.2s" animate-in-duration="0.6s">${esc(s.text)}</p>` : "");
+    const last = i === slides.length - 1;
+    const outlink = last && isHttps(p.cta_url)
+      ? `\n  <amp-story-page-outlink layout="nodisplay"><a href="${esc(p.cta_url)}">${esc(p.cta_text || "Learn more")}</a></amp-story-page-outlink>` : "";
+    return `<amp-story-page id="page-${i + 1}">
+  <amp-story-grid-layer template="fill"${img ? "" : ' class="bgfill"'}>${img}</amp-story-grid-layer>
+  <amp-story-grid-layer template="fill" class="shade"></amp-story-grid-layer>
+  <amp-story-grid-layer template="vertical" class="txt">${text}</amp-story-grid-layer>${outlink}
+</amp-story-page>`;
+  }).join("\n");
+
+  return `<!doctype html>
+<html amp lang="en">
+<head>
+<meta charset="utf-8">
+<script async src="https://cdn.ampproject.org/v0.js"></script>
+<script async custom-element="amp-story" src="https://cdn.ampproject.org/v0/amp-story-1.0.js"></script>
+<title>${esc(p.title)} | ${NAME}</title>
+<link rel="canonical" href="${url}">
+<meta name="viewport" content="width=device-width,minimum-scale=1,initial-scale=1">
+<meta name="description" content="${esc(p.description || p.title)}">
+<meta property="og:title" content="${esc(p.title)}">
+<meta property="og:type" content="article">
+<meta property="og:url" content="${url}">
+<meta property="og:image" content="${esc(poster)}">
+<link rel="icon" href="/images/favicon.svg" type="image/svg+xml">
+${AMP_BOILERPLATE}
+<style amp-custom>${STORY_CSS}</style>
+</head>
+<body>
+<amp-story standalone title="${esc(p.title)}" publisher="${NAME}" publisher-logo-src="${SITE}/images/logo-192.png" poster-portrait-src="${esc(poster)}">
+${pages}
+</amp-story>
+</body>
+</html>
+`;
+}
+
+function storiesListPage(stories) {
+  const cards = stories.map((p) => {
+    const poster = isHttps(p.cover_url) ? p.cover_url : (p.slides.find((s) => isHttps(s.image)) || {}).image;
+    return `<a class="story-card" href="/web-stories/${p.slug}"><img src="${esc(poster)}" alt="" loading="lazy"><span>${esc(p.title)}</span></a>`;
+  }).join("");
+  const body = stories.length
+    ? `<div class="story-cards">${cards}</div>` : `<p class="muted">Stories will appear here soon.</p>`;
+  const inner = pageHero("Web stories", "Quick visual stories on car loans, EMI and personal loans.", '<a href="/">Home</a> / Web stories') +
+    `<section class="section"><div class="wrap">${body}</div></section>\n`;
+  return page({ title: `Web stories | ${NAME}`, desc: "Quick visual stories on car loans, EMI and personal loans.", urlPath: "/web-stories", inner });
+}
+
+/* ---------- main ---------- */
+async function loadPosts() {
+  if (process.env.CONTENT_FIXTURE) {
+    return JSON.parse(fs.readFileSync(process.env.CONTENT_FIXTURE, "utf8"));
+  }
+  const cfgPath = path.join(ROOT, "supabase-config.json");
+  if (!fs.existsSync(cfgPath)) return null;
+  const cfg = JSON.parse(fs.readFileSync(cfgPath, "utf8"));
+  if (!cfg.url || !cfg.anonKey || /YOUR/i.test(cfg.url + cfg.anonKey)) return null;
+
+  const endpoint = `${cfg.url.replace(/\/$/, "")}/rest/v1/posts?select=*&status=eq.published&order=published_at.desc&limit=1000`;
+  const res = await fetch(endpoint, { headers: { apikey: cfg.anonKey, Authorization: `Bearer ${cfg.anonKey}` } });
+  if (!res.ok) throw new Error(`Supabase returned ${res.status}: ${await res.text()}`);
+  return res.json();
+}
+
+(async function main() {
+  copyStatic();
+
+  let rows;
+  try {
+    rows = await loadPosts();
+  } catch (err) {
+    console.error("Could not read posts from Supabase. Stopping so the live site is not changed.\n", err.message);
+    process.exit(1);
+  }
+  if (rows === null) {
+    console.log("Supabase is not set up yet. Site copied as it is.");
+    return;
+  }
+
+  HEAD = tpl("head.html"); HEADER = tpl("header.html"); FOOTER = tpl("footer.html"); CTA = tpl("cta.html");
+  STATIC_POSTS = JSON.parse(tpl("static-posts.json"));
+
+  const blogs = [], stories = [];
+  for (const p of rows) {
+    if (!p || !SLUG_RE.test(p.slug || "") || !p.title || !p.published_at) { console.warn("Skipped a post with missing data:", p && p.slug); continue; }
+    if (p.kind === "blog") blogs.push(p);
+    else if (p.kind === "story") { p.slides = Array.isArray(p.slides) ? p.slides : []; stories.push(p); }
+  }
+
+  blogs.forEach((p) => write(`blog/${p.slug}.html`, blogPostPage(p)));
+  const okStories = [];
+  stories.forEach((p) => {
+    const html = storyPage(p);
+    if (!html) { console.warn("Story skipped (needs a cover image and at least one slide):", p.slug); return; }
+    write(`web-stories/${p.slug}.html`, html);
+    okStories.push(p);
+  });
+
+  // Blog list: database posts first, then the sample articles that ship with the site
+  const dbSlugs = new Set(blogs.map((b) => b.slug));
+  const samples = STATIC_POSTS.filter((s) => !dbSlugs.has(s.slug)).map((s) => ({ slug: s.slug, title: s.title, description: s.desc }));
+  write("blog.html", blogListPage([...blogs, ...samples]));
+  write("web-stories.html", storiesListPage(okStories));
+
+  // Home page: latest 3 posts
+  const latest = [...blogs, ...samples].slice(0, 3).map((p) =>
+    `<li><div><h3><a href="/blog/${p.slug}">${esc(p.title)}</a></h3><p>${esc(p.description)}</p></div><a class="link" href="/blog/${p.slug}">Read</a></li>`).join("");
+  const homePath = path.join(DIST, "index.html");
+  const home = fs.readFileSync(homePath, "utf8").replace(/<!--BLOG_LATEST_START-->[\s\S]*?<!--BLOG_LATEST_END-->/,
+    `<!--BLOG_LATEST_START-->${latest}<!--BLOG_LATEST_END-->`);
+  fs.writeFileSync(homePath, home, "utf8");
+
+  // Sitemap
+  const smPath = path.join(DIST, "sitemap.xml");
+  let sm = fs.readFileSync(smPath, "utf8");
+  const add = [
+    ...blogs.map((p) => ({ loc: `/blog/${p.slug}`, d: p.updated_at || p.published_at })),
+    ...okStories.map((p) => ({ loc: `/web-stories/${p.slug}`, d: p.updated_at || p.published_at })),
+  ].map((u) => `  <url><loc>${SITE}${u.loc}</loc><lastmod>${dateIso(u.d)}</lastmod></url>\n`).join("");
+  sm = sm.replace("</urlset>", add + "</urlset>");
+  fs.writeFileSync(smPath, sm, "utf8");
+
+  console.log(`Built ${blogs.length} blog post(s) and ${okStories.length} web story(ies).`);
+})();
