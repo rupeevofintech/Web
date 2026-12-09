@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Financial Planner AI | Rupeevo</title>
+<meta name="description" content="Plan your monthly budget and savings goal, estimate a car loan EMI, and explore the trade-offs with Rupeevo.">
+<link rel="canonical" href="https://rupeevo.com/financial-planner">
+<meta property="og:title" content="Financial Planner AI | Rupeevo">
+<meta property="og:description" content="Plan your monthly budget and savings goal, estimate a car loan EMI, and explore the trade-offs with Rupeevo.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://rupeevo.com/financial-planner">
+
+<link rel="icon" href="/images/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap bar">
+    <a class="brand" href="/" aria-label="Rupeevo home"><span class="mark" aria-hidden="true">₹</span><span class="name">Rupeevo</span></a>
+    <button class="menu-btn" id="menuBtn" aria-label="Menu" aria-expanded="false" aria-controls="mainNav"><span></span></button>
+    <nav class="nav" id="mainNav" aria-label="Main">
+      <div class="nav-item"><a href="/#loans">Loans</a><ul class="sub"><li><a href="/used-car-loan">Used car loan</a></li><li><a href="/loan-against-car">Loan against car</a></li><li><a href="/top-up-loan">Top-up loan</a></li><li><a href="/personal-loan">Personal loan</a></li></ul></div>
+      <a href="/emi-calculator">EMI calculator</a>
+      <a href="/financial-planner" aria-current="page">Financial Planner AI</a>
+      <a href="/credit-score">Credit score</a>
+      <a href="/about">About</a>
+      <a href="/blog">Blog</a>
+      <a href="/web-stories">Web stories</a>
+      <a href="/contact">Contact</a>
+    </nav>
+    <a class="btn btn-red" href="/contact#apply">Apply now</a>
+  </div>
+</header>
+<main id="main">
+
+<section class="page-hero">
+  <div class="wrap">
+    <h1>Financial Planner AI</h1>
+    <p>Build a monthly budget, plan a savings goal and see how a car loan EMI could fit.</p>
+  </div>
+</section>
+<section class="planner-section">
+  <div class="wrap planner-grid">
+    <form class="planner-card" id="planner-form">
+      <h2>Your monthly numbers</h2>
+      <fieldset class="planner-fields">
+        <legend>Income and commitments</legend>
+        <label>Take-home income (₹)<input name="income" type="number" inputmode="numeric" min="1" max="100000000" required placeholder="50000"></label>
+        <label>Living expenses (₹)<input name="expenses" type="number" inputmode="numeric" min="0" max="100000000" required placeholder="25000"></label>
+        <label>Existing EMIs (₹)<input name="existing" type="number" inputmode="numeric" min="0" max="100000000" placeholder="0"></label>
+      </fieldset>
+      <fieldset class="planner-fields">
+        <legend>Savings goal (optional)</legend>
+        <label>Amount still to save (₹)<input name="goal" type="number" inputmode="numeric" min="0" max="100000000" placeholder="100000"></label>
+        <label>Months to reach goal<input name="goalMonths" type="number" inputmode="numeric" min="1" max="600" placeholder="12"></label>
+      </fieldset>
+      <fieldset class="planner-fields">
+        <legend>New car loan (optional)</legend>
+        <label>Loan amount after down payment (₹)<input name="principal" type="number" inputmode="numeric" min="0" max="100000000" placeholder="300000"></label>
+        <label>Annual interest rate (%)<input name="rate" type="number" inputmode="decimal" min="0" max="100" step="0.01" placeholder="12"></label>
+        <label>Loan tenure (months)<input name="tenure" type="number" inputmode="numeric" min="1" max="360" placeholder="48"></label>
+      </fieldset>
+      <button class="btn btn-red" type="submit">Calculate my plan</button>
+    </form>
+    <section class="planner-card" aria-labelledby="planner-results">
+      <h2 id="planner-results">Your monthly plan</h2>
+      <p id="planner-status" role="status">Enter your numbers to see your monthly breakdown.</p>
+      <dl id="planner-totals" hidden></dl>
+      <div class="planner-ai" id="planner-ai" hidden>
+        <h3>AI explanation</h3>
+        <label class="planner-language">Answer language
+          <select id="planner-language"><option value="en">English</option><option value="hi">Hindi</option><option value="hinglish">Hinglish</option></select>
+        </label>
+        <p class="planner-note">Selecting Explain with AI sends the calculated budget summary and answer language to OpenAI.</p>
+        <button class="btn btn-black" type="button" id="planner-explain">Explain with AI</button>
+        <p class="planner-ai-answer" id="planner-answer" role="status"></p>
+      </div>
+      <p class="planner-note">EMI estimates use a fixed rate and exclude lender fees. Use the plan for general budgeting.</p>
+    </section>
+  </div>
+</section>
+</main>
+<script src="/financial-planner.js" defer></script>
+</main>
+<footer class="site-footer">
+  <div class="wrap foot-grid">
+    <div>
+      <a class="brand brand-light" href="/"><span class="mark" aria-hidden="true">₹</span><span class="name">Rupeevo</span></a>
+      <p class="foot-note">Add your company name and registered address here.</p>
+    </div>
+    <div><h3>Loans</h3><ul><li><a href="/used-car-loan">Used car loan</a></li><li><a href="/loan-against-car">Loan against car</a></li><li><a href="/top-up-loan">Top-up loan</a></li><li><a href="/personal-loan">Personal loan</a></li></ul></div>
+    <div><h3>Company</h3><ul><li><a href="/about">About</a></li><li><a href="/blog">Blog</a></li><li><a href="/web-stories">Web stories</a></li><li><a href="/emi-calculator">EMI calculator</a></li><li><a href="/credit-score">Credit score</a></li><li><a href="/contact">Contact</a></li></ul></div>
+    <div><h3>Legal</h3><ul><li><a href="/privacy">Privacy policy</a></li><li><a href="/terms">Terms of use</a></li></ul></div>
+  </div>
+  <div class="wrap">
+    <p class="disclaimer">Loan requests are handled through Rupyy and its associated banks, who are our lenders. Approval, interest rate, fees and terms are decided by them. EMI figures on this site are estimates for information only. Loan approval, interest rate, fees and terms are decided by the lending partner and may differ from the calculator. Replace this line with your registered entity details and any regulatory disclosures that apply to your business.</p>
+  </div>
+</footer>
+<script src="/main.js"></script>
+</body>
+</html>

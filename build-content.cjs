@@ -14,7 +14,7 @@ const ROOT = __dirname;
 const DIST = path.join(ROOT, "dist");
 const SITE = "https://rupeevo.com";
 const NAME = "Rupeevo";
-const EXCLUDE = new Set(["dist", "node_modules", ".git", ".vercel", "templates", "supabase",
+const EXCLUDE = new Set(["dist", "node_modules", ".git", ".vercel", "templates", "supabase", "api",
   "build-content.cjs", "package.json", "package-lock.json", "README.md", "fixture.json"]);
 
 process.on("unhandledRejection", (e) => {
