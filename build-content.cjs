@@ -17,6 +17,11 @@ const NAME = "Rupeevo";
 const EXCLUDE = new Set(["dist", "node_modules", ".git", ".vercel", "templates", "supabase",
   "build-content.cjs", "package.json", "package-lock.json", "README.md", "fixture.json"]);
 
+process.on("unhandledRejection", (e) => {
+  console.error("BUILD ERROR:", e && e.message ? e.message : e);
+  process.exit(1);
+});
+
 /* ---------- helpers ---------- */
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -215,7 +220,12 @@ async function loadPosts() {
   }
   const cfgPath = path.join(ROOT, "supabase-config.json");
   if (!fs.existsSync(cfgPath)) return null;
-  const cfg = JSON.parse(fs.readFileSync(cfgPath, "utf8"));
+  let cfg;
+  try { cfg = JSON.parse(fs.readFileSync(cfgPath, "utf8")); }
+  catch (e) {
+    console.error("STOP: supabase-config.json is not valid JSON (" + e.message + "). Keep the quotes and commas exactly as in the example: two lines, a comma after the first one only.");
+    process.exit(1);
+  }
   if (!cfg.url || !cfg.anonKey || /YOUR/i.test(cfg.url + cfg.anonKey)) return null;
 
   // Safety: a secret key must never sit in this public file
@@ -230,13 +240,28 @@ async function loadPosts() {
   // New publishable keys (sb_publishable_...) are not JWTs, so they go in the apikey header only.
   const headers = { apikey: cfg.anonKey };
   if (/^eyJ/.test(cfg.anonKey)) headers.Authorization = `Bearer ${cfg.anonKey}`;
-  const res = await fetch(endpoint, { headers });
-  if (!res.ok) throw new Error(`Supabase returned ${res.status}: ${await res.text()}`);
+  let res;
+  try { res = await fetch(endpoint, { headers }); }
+  catch (e) {
+    console.error(`STOP: cannot reach Supabase at ${cfg.url}. Check the Project URL in supabase-config.json (it must look like https://xxxx.supabase.co). (${e.message})`);
+    process.exit(1);
+  }
+  if (!res.ok) {
+    const text = await res.text();
+    let hint = "";
+    if (res.status === 401 || /invalid api key/i.test(text)) hint = "The key in supabase-config.json is wrong or incomplete. Copy the Publishable key again from Supabase > Connect.";
+    else if (res.status === 404 || /PGRST205|Could not find the table/i.test(text)) hint = "The posts table does not exist in this Supabase project. Run supabase/schema.sql in the SQL Editor of THIS project.";
+    else if (res.status === 403 || /permission denied/i.test(text)) hint = "Permission denied. Re-run supabase/schema.sql so the read rules exist.";
+    console.error(`STOP: Supabase answered ${res.status}. ${hint}\nDetails: ${text.slice(0, 300)}`);
+    process.exit(1);
+  }
   return res.json();
 }
 
 (async function main() {
+  console.log("Step 1: copying site files");
   copyStatic();
+  console.log("Step 2: reading posts from Supabase");
 
   let rows;
   try {
@@ -250,6 +275,14 @@ async function loadPosts() {
     return;
   }
 
+  const needed = ["head.html", "header.html", "footer.html", "cta.html", "static-posts.json"];
+  const missing = needed.filter((f) => !fs.existsSync(path.join(ROOT, "templates", f)));
+  if (missing.length) {
+    console.error("STOP: these files are missing from the 'templates' folder in your GitHub repo: " + missing.join(", ") +
+      ". Upload the whole 'templates' folder (5 files) from the zip, then redeploy.");
+    process.exit(1);
+  }
+  console.log("Step 3: building blog and web story pages");
   HEAD = tpl("head.html"); HEADER = tpl("header.html"); FOOTER = tpl("footer.html"); CTA = tpl("cta.html");
   STATIC_POSTS = JSON.parse(tpl("static-posts.json"));
 
