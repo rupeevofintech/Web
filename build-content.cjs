@@ -12,7 +12,7 @@ const path = require("path");
 
 const ROOT = __dirname;
 const DIST = path.join(ROOT, "dist");
-const SITE = "https://rupeevo.com";
+const SITE = "https://www.rupeevo.com";
 const NAME = "Rupeevo";
 const EXCLUDE = new Set(["dist", "node_modules", ".git", ".vercel", "templates", "supabase", "api",
   "build-content.cjs", "package.json", "package-lock.json", "README.md", "fixture.json"]);
@@ -319,10 +319,11 @@ async function loadPosts() {
   // Sitemap
   const smPath = path.join(DIST, "sitemap.xml");
   let sm = fs.readFileSync(smPath, "utf8");
+  const existingUrls = new Set(Array.from(sm.matchAll(/<loc>([^<]+)<\/loc>/g), (match) => match[1]));
   const add = [
     ...blogs.map((p) => ({ loc: `/blog/${p.slug}`, d: p.updated_at || p.published_at })),
     ...okStories.map((p) => ({ loc: `/web-stories/${p.slug}`, d: p.updated_at || p.published_at })),
-  ].map((u) => `  <url><loc>${SITE}${u.loc}</loc><lastmod>${dateIso(u.d)}</lastmod></url>\n`).join("");
+  ].filter((u) => !existingUrls.has(`${SITE}${u.loc}`)).map((u) => `  <url><loc>${SITE}${u.loc}</loc><lastmod>${dateIso(u.d)}</lastmod></url>\n`).join("");
   sm = sm.replace("</urlset>", add + "</urlset>");
   fs.writeFileSync(smPath, sm, "utf8");
 

@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://rupeevo.com/sitemap.xml
+Sitemap: https://www.rupeevo.com/sitemap.xml

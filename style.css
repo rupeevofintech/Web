@@ -367,3 +367,11 @@ input[type="range"]::-moz-range-thumb { width: 16px; height: 16px; border-radius
 @media (max-width: 1180px) { .nav.open { max-height: calc(100dvh - 70px); overflow-y: auto; } }
 @media (max-width: 740px) { .planner-grid { grid-template-columns: 1fr; } }
 @media (max-width: 390px) { .planner-fields { grid-template-columns: 1fr; } }
+
+.article-guide { max-width: 760px; margin-inline: auto; }
+.article-meta { color: var(--muted); margin-top: 0; }
+.article-cover { width: 100%; height: auto; border-radius: var(--radius); margin-bottom: 24px; }
+.article-table { overflow-x: auto; }
+.article-table table { width: 100%; border-collapse: collapse; }
+.article-table caption { text-align: left; font-weight: 700; margin-bottom: 8px; }
+.article-table th, .article-table td { text-align: left; padding: 8px; border-bottom: 1px solid var(--line); }
