@@ -236,26 +236,32 @@ async function loadPosts() {
     process.exit(1);
   }
 
-  const endpoint = `${cfg.url.replace(/\/$/, "")}/rest/v1/posts?select=*&status=eq.published&order=published_at.desc&limit=1000`;
+  const endpoint = `${cfg.url.replace(/\/$/, "")}/rest/v1/posts?select=*&status=eq.published&order=published_at.desc,id.desc`;
   // New publishable keys (sb_publishable_...) are not JWTs, so they go in the apikey header only.
   const headers = { apikey: cfg.anonKey };
   if (/^eyJ/.test(cfg.anonKey)) headers.Authorization = `Bearer ${cfg.anonKey}`;
-  let res;
-  try { res = await fetch(endpoint, { headers }); }
-  catch (e) {
-    console.error(`STOP: cannot reach Supabase at ${cfg.url}. Check the Project URL in supabase-config.json (it must look like https://xxxx.supabase.co). (${e.message})`);
-    process.exit(1);
+  const rows = [];
+  for (;;) {
+    let res;
+    try { res = await fetch(endpoint + "&limit=500&offset=" + rows.length, { headers }); }
+    catch (e) {
+      console.error(`STOP: cannot reach Supabase at ${cfg.url}. Check the Project URL in supabase-config.json (it must look like https://xxxx.supabase.co). (${e.message})`);
+      process.exit(1);
+    }
+    if (!res.ok) {
+      const text = await res.text();
+      let hint = "";
+      if (res.status === 401 || /invalid api key/i.test(text)) hint = "The key in supabase-config.json is wrong or incomplete. Copy the Publishable key again from Supabase > Connect.";
+      else if (res.status === 404 || /PGRST205|Could not find the table/i.test(text)) hint = "The posts table does not exist in this Supabase project. Run supabase/schema.sql in the SQL Editor of THIS project.";
+      else if (res.status === 403 || /permission denied/i.test(text)) hint = "Permission denied. Re-run supabase/schema.sql so the read rules exist.";
+      console.error(`STOP: Supabase answered ${res.status}. ${hint}\nDetails: ${text.slice(0, 300)}`);
+      process.exit(1);
+    }
+    const batch = await res.json();
+    if (!Array.isArray(batch)) throw new Error("Invalid published post response");
+    if (!batch.length) return rows;
+    rows.push(...batch);
   }
-  if (!res.ok) {
-    const text = await res.text();
-    let hint = "";
-    if (res.status === 401 || /invalid api key/i.test(text)) hint = "The key in supabase-config.json is wrong or incomplete. Copy the Publishable key again from Supabase > Connect.";
-    else if (res.status === 404 || /PGRST205|Could not find the table/i.test(text)) hint = "The posts table does not exist in this Supabase project. Run supabase/schema.sql in the SQL Editor of THIS project.";
-    else if (res.status === 403 || /permission denied/i.test(text)) hint = "Permission denied. Re-run supabase/schema.sql so the read rules exist.";
-    console.error(`STOP: Supabase answered ${res.status}. ${hint}\nDetails: ${text.slice(0, 300)}`);
-    process.exit(1);
-  }
-  return res.json();
 }
 
 (async function main() {
@@ -302,6 +308,26 @@ async function loadPosts() {
     okStories.push(p);
   });
 
+  // Date in the slug is the actual exchange session, including reports caught up after a delay.
+  const wraps = blogs.filter(p => /^india-market-close-\d{4}-\d{2}-\d{2}$/.test(p.slug))
+    .sort((a, b) => b.slug.localeCompare(a.slug));
+  const listWraps = (items) => `<ul class="mw-report-list">${items.map(p => {
+    const date = p.slug.slice(-10);
+    return `<li><time datetime="${date}">${esc(dateText(date))}</time><h3><a href="/blog/${p.slug}">${esc(p.title)}</a></h3><p>${esc(p.description)}</p></li>`;
+  }).join("")}</ul>`;
+  const marketFile = path.join(DIST, "market-watch.html");
+  if (wraps.length) {
+    const html = fs.readFileSync(marketFile, "utf8").replace(/<!--MARKET_WRAPS_START-->[\s\S]*?<!--MARKET_WRAPS_END-->/,
+      () => listWraps(wraps.slice(0, 5)) + '<a href="/market-watch/archive">Browse all closing reports</a>');
+    fs.writeFileSync(marketFile, html, "utf8");
+  }
+  write("market-wrap-releases.json", JSON.stringify(wraps.slice(0, 14).map(p => p.slug)));
+  const archive = '<div class="mw"><section class="mw-section wrap"><p><a href="/market-watch#daily-wrap">India markets</a> / Daily reports</p><h1>Indian stock market closing reports</h1>' +
+    (wraps.length ? listWraps(wraps) : '<p>The archive begins with the first published closing report.</p>') + '</section></div>';
+  write("market-watch/archive.html", page({ title:"Daily stock market closing reports | Rupeevo",
+    desc:"Browse dated NSE closing prices and daily changes for Indian bank and automobile shares.",
+    urlPath:"/market-watch/archive", inner:archive, headExtra:'<link rel="stylesheet" href="/market-watch.css">' }));
+
   // Blog list: database posts first, then the sample articles that ship with the site
   const dbSlugs = new Set(blogs.map((b) => b.slug));
   const samples = STATIC_POSTS.filter((s) => !dbSlugs.has(s.slug)).map((s) => ({ slug: s.slug, title: s.title, description: s.desc, cover_url: s.cover_url }));
@@ -328,6 +354,7 @@ async function loadPosts() {
   let sm = fs.readFileSync(smPath, "utf8");
   const existingUrls = new Set(Array.from(sm.matchAll(/<loc>([^<]+)<\/loc>/g), (match) => match[1]));
   const add = [
+    ...(wraps.length ? [{ loc: "/market-watch/archive", d: wraps[0].published_at }] : []),
     ...blogs.map((p) => ({ loc: `/blog/${p.slug}`, d: p.updated_at || p.published_at })),
     ...okStories.map((p) => ({ loc: `/web-stories/${p.slug}`, d: p.updated_at || p.published_at })),
   ].filter((u) => !existingUrls.has(`${SITE}${u.loc}`)).map((u) => `  <url><loc>${SITE}${u.loc}</loc><lastmod>${dateIso(u.d)}</lastmod></url>\n`).join("");

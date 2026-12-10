@@ -3,6 +3,8 @@
   "trailingSlash": false,
   "buildCommand": "node build-content.cjs",
   "outputDirectory": "dist",
+  "crons": [{ "path": "/api/daily-market-wrap", "schedule": "15 19 * * *" }],
+  "functions": { "api/daily-market-wrap.js": { "maxDuration": 60 } },
   "headers": [
     { "source": "/admin", "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }, { "key": "Cache-Control", "value": "no-store" }] },
     { "source": "/admin.js", "headers": [{ "key": "Cache-Control", "value": "no-store" }] }
