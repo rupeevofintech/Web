@@ -375,3 +375,59 @@ input[type="range"]::-moz-range-thumb { width: 16px; height: 16px; border-radius
 .article-table table { width: 100%; border-collapse: collapse; }
 .article-table caption { text-align: left; font-weight: 700; margin-bottom: 8px; }
 .article-table th, .article-table td { text-align: left; padding: 8px; border-bottom: 1px solid var(--line); }
+
+/* Rupeevo homepage */
+.rupeevo-home {
+  --home-surface: #f7f5f1;
+  --home-ink: #1b1b1b;
+  --home-line: #e1dcd4;
+}
+.rupeevo-home .site-header { border-color: var(--home-line); }
+.rupeevo-home .bar { min-height: 76px; }
+.rupeevo-home .nav > a, .rupeevo-home .nav-item > a { font-size: .94rem; }
+.home-hero { background: var(--home-surface); color: var(--home-ink); padding-block: clamp(38px, 6vw, 86px); }
+.home-hero-grid { display: grid; grid-template-columns: 1fr 1.12fr; gap: clamp(28px, 5vw, 68px); align-items: center; }
+.home-hero-copy { min-width: 0; }
+.home-hero h1 { font-size: clamp(2.5rem, 4.75vw, 4.45rem); line-height: .99; letter-spacing: -.055em; max-width: 12ch; }
+.home-hero p { font-size: clamp(1rem, 1.6vw, 1.15rem); color: #46433f; max-width: 39ch; margin: 22px 0 26px; }
+.home-hero-photo { width: 100%; height: auto; border-radius: 18px; }
+.home-btn-outline { color: var(--home-ink); border-color: #b7b0a7; }
+.home-btn-outline:hover { background: #fff; border-color: var(--home-ink); }
+.home-tools { border-block: 1px solid var(--home-line); }
+.home-tools-inner { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 28px; padding-block: 16px; }
+.home-tools-inner > span { color: var(--muted); font-size: .92rem; }
+.home-tools a { font-size: .95rem; font-weight: 700; text-decoration: none; }
+.home-tools a:hover { text-decoration: underline; }
+.home-tools a span { color: var(--red); padding-left: 4px; }
+.rupeevo-home .section { padding-block: clamp(48px, 6.1vw, 88px); }
+.rupeevo-home .section-tint { background: var(--home-surface); }
+.rupeevo-home .section-title { letter-spacing: -.036em; }
+.home-loans { list-style: none; padding: 0; margin: 28px 0 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.home-loans li { position: relative; min-width: 0; display: flex; flex-direction: column; align-items: start; padding: 24px; border: 1px solid var(--home-line); border-radius: 14px; background: #fff; }
+.home-loans li:hover { border-color: var(--red); }
+.home-loans h3 { font-size: 1.18rem; }
+.home-loans a { text-decoration: none; }
+.home-loans a::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.home-loans a:focus-visible { outline: none; }
+.home-loans li:focus-within { outline: 3px solid var(--red); outline-offset: 3px; }
+.home-loans p { margin: 12px 0 18px; color: var(--muted); font-size: .95rem; }
+.home-loan-arrow { margin-top: auto; color: var(--red); font-size: 1.3rem; font-weight: 700; }
+.rupeevo-home #calculator .calc-title { margin-bottom: 20px; }
+.rupeevo-home #calculator { border: 1px solid var(--home-line); box-shadow: 0 12px 35px #30241912; }
+.rupeevo-home #calculator .result { background: var(--home-surface); }
+.rupeevo-home .partner { border: 1px solid var(--home-line); background: var(--home-surface); }
+.rupeevo-home .partner:hover { transform: none; color: inherit; border-color: var(--home-line); }
+.rupeevo-home .steps { gap: 18px; }
+.rupeevo-home .steps li { padding: 20px; background: #fff; border: 1px solid var(--home-line); border-radius: 12px; }
+.rupeevo-home .faq { border-top: 1px solid var(--home-line); }
+.rupeevo-home .faq details { border-color: var(--home-line); }
+@media (max-width: 1180px) { .rupeevo-home .nav.open { max-height: calc(100dvh - 76px); } }
+@media (max-width: 920px) { .home-loans { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 700px) {
+  .home-hero-grid { grid-template-columns: 1fr; }
+  .home-hero-photo { border-radius: 12px; }
+}
+@media (max-width: 420px) {
+  .home-loans { grid-template-columns: 1fr; }
+  .home-hero .hero-actions > a { width: 100%; }
+}
