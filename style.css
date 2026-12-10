@@ -390,7 +390,6 @@ input[type="range"]::-moz-range-thumb { width: 16px; height: 16px; border-radius
 .home-hero-copy { min-width: 0; }
 .home-hero h1 { font-size: clamp(2.5rem, 4.75vw, 4.45rem); line-height: .99; letter-spacing: -.055em; max-width: 12ch; }
 .home-hero p { font-size: clamp(1rem, 1.6vw, 1.15rem); color: #46433f; max-width: 39ch; margin: 22px 0 26px; }
-.home-hero-photo { width: 100%; height: auto; border-radius: 18px; }
 .home-btn-outline { color: var(--home-ink); border-color: #b7b0a7; }
 .home-btn-outline:hover { background: #fff; border-color: var(--home-ink); }
 .home-tools { border-block: 1px solid var(--home-line); }
@@ -402,7 +401,7 @@ input[type="range"]::-moz-range-thumb { width: 16px; height: 16px; border-radius
 .rupeevo-home .section { padding-block: clamp(48px, 6.1vw, 88px); }
 .rupeevo-home .section-tint { background: var(--home-surface); }
 .rupeevo-home .section-title { letter-spacing: -.036em; }
-.home-loans { list-style: none; padding: 0; margin: 28px 0 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.home-loans { list-style: none; padding: 0; margin: 28px 0 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .home-loans li { position: relative; min-width: 0; display: flex; flex-direction: column; align-items: start; padding: 24px; border: 1px solid var(--home-line); border-radius: 14px; background: #fff; }
 .home-loans li:hover { border-color: var(--red); }
 .home-loans h3 { font-size: 1.18rem; }
@@ -425,9 +424,55 @@ input[type="range"]::-moz-range-thumb { width: 16px; height: 16px; border-radius
 @media (max-width: 920px) { .home-loans { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 700px) {
   .home-hero-grid { grid-template-columns: 1fr; }
-  .home-hero-photo { border-radius: 12px; }
 }
 @media (max-width: 420px) {
   .home-loans { grid-template-columns: 1fr; }
   .home-hero .hero-actions > a { width: 100%; }
 }
+
+/* Car finance homepage and credit score handoff */
+.finance-visual {
+  min-width: 0;
+  padding: clamp(20px, 4vw, 36px);
+  border-radius: 20px;
+  background: linear-gradient(140deg, #292a31, #141419 75%);
+  color: #fff;
+  box-shadow: 0 22px 48px #211d2b2b;
+}
+.finance-visual-title { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; }
+.finance-visual-title strong { font: 800 clamp(1.25rem, 2.7vw, 1.85rem)/1.2 var(--display); }
+.finance-visual-title span, .finance-visual-caption, .finance-visual-axis { color: #ceccd7; font-size: .82rem; }
+.finance-visual-caption { margin-top: 24px; }
+.finance-visual-plot {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  align-items: end;
+  gap: clamp(4px, 1.2vw, 10px);
+  height: clamp(104px, 19vw, 205px);
+  margin-top: 12px;
+  border-bottom: 1px solid #878390;
+  background: repeating-linear-gradient(to top, transparent 0 calc(25% - 1px), #ffffff1c calc(25% - 1px) 25%);
+}
+.finance-visual-plot i {
+  display: block;
+  height: var(--height);
+  border-radius: 6px 6px 0 0;
+  background: linear-gradient(180deg, #ff7b85, #bb293a);
+  transform-origin: bottom;
+  animation: finance-bar-in .75s var(--delay) cubic-bezier(.23,.79,.34,1) both;
+}
+.finance-visual-axis { display: flex; justify-content: space-between; margin-top: 10px; }
+@keyframes finance-bar-in { from { transform: scaleY(0); opacity: .4; } }
+@media (prefers-reduced-motion: reduce) { .finance-visual-plot i { animation: none; } }
+.rupeevo-home .home-compare { background: var(--home-surface); }
+.home-comparison { overflow-x: auto; background: #fff; border: 1px solid var(--home-line); border-radius: 14px; }
+.home-comparison table { width: 100%; min-width: 680px; border-collapse: collapse; text-align: left; font-size: .95rem; }
+.home-comparison th, .home-comparison td { padding: 14px 16px; border-bottom: 1px solid var(--home-line); vertical-align: top; }
+.home-comparison thead { background: #eee9e2; }
+.home-comparison tr:last-child > * { border-bottom-width: 0; }
+.home-comparison a, .home-other-loan a { color: var(--red-d); font-weight: 700; }
+.home-other-loan { margin: 16px 0 0; }
+.credit-section .credit-provider, .credit-section .credit-provider h3 { color: #19191c; }
+.credit-section .credit-provider p { color: #45454e; margin: 12px 0 20px; }
+.credit-section .credit-provider .credit-provider-note { margin-bottom: 0; font-size: .9rem; }
+.credit-section .credit-provider a:focus-visible { outline-color: var(--red); }

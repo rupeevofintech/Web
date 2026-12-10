@@ -40,14 +40,21 @@
 <section class="home-hero" aria-labelledby="home-heading">
   <div class="wrap home-hero-grid">
     <div class="home-hero-copy">
-      <h1 id="home-heading">Car finance that fits your plans.</h1>
-      <p>Buying a used car or borrowing against one you own? Explore your loan options and estimate your monthly EMI before you apply.</p>
+      <h1 id="home-heading">Car loans. Clearer choices.</h1>
+      <p>Finance a used car, borrow against your own car or explore a top-up on an existing car loan. Compare the options and estimate your EMI.</p>
       <div class="hero-actions">
         <a class="btn btn-red" href="/used-car-loan">Explore used car loans</a>
         <a class="btn home-btn-outline" href="#calculator">Calculate EMI</a>
       </div>
     </div>
-    <img class="home-hero-photo" src="/images/rupeevo-car-finance.webp" alt="Graphite crossover parked outside a modern building" width="1200" height="800" fetchpriority="high">
+    <div class="finance-visual" role="img" aria-label="Illustrative animated repayment chart showing the loan balance decreasing over time">
+      <div class="finance-visual-title" aria-hidden="true"><strong>Your repayment plan</strong><span>Illustration</span></div>
+      <div class="finance-visual-caption" aria-hidden="true">Outstanding loan balance</div>
+      <div class="finance-visual-plot" aria-hidden="true">
+        <i style="--height:100%;--delay:0ms"></i><i style="--height:91%;--delay:65ms"></i><i style="--height:83%;--delay:130ms"></i><i style="--height:76%;--delay:195ms"></i><i style="--height:66%;--delay:260ms"></i><i style="--height:57%;--delay:325ms"></i><i style="--height:48%;--delay:390ms"></i><i style="--height:39%;--delay:455ms"></i><i style="--height:30%;--delay:520ms"></i><i style="--height:20%;--delay:585ms"></i><i style="--height:11%;--delay:650ms"></i><i style="--height:4%;--delay:715ms"></i>
+      </div>
+      <div class="finance-visual-axis" aria-hidden="true"><span>Loan starts</span><span>Final payment</span></div>
+    </div>
   </div>
 </section>
 
@@ -62,7 +69,7 @@
 
 <section class="section" id="loans">
   <div class="wrap">
-    <h2 class="section-title">Explore your loan options</h2>
+    <h2 class="section-title">Car loans for every stage</h2>
     <ul class="home-loans">
       <li>
         <h3><a href="/used-car-loan">Used car loan</a></h3>
@@ -77,11 +84,6 @@
       <li>
         <h3><a href="/top-up-loan">Car loan top-up</a></h3>
         <p>Ask about additional funds on an existing car loan.</p>
-        <span class="home-loan-arrow" aria-hidden="true">↗</span>
-      </li>
-      <li>
-        <h3><a href="/personal-loan">Personal loan</a></h3>
-        <p>Explore unsecured financing for planned or unexpected expenses.</p>
         <span class="home-loan-arrow" aria-hidden="true">↗</span>
       </li>
     </ul>
@@ -133,6 +135,23 @@
   </div>
 </section>
 
+<section class="section home-compare" aria-labelledby="compare-title">
+  <div class="wrap">
+    <h2 class="section-title" id="compare-title">Compare car loan options</h2>
+    <div class="home-comparison" tabindex="0" role="region" aria-labelledby="compare-title">
+      <table aria-labelledby="compare-title">
+        <thead><tr><th scope="col">Product</th><th scope="col">When it fits</th><th scope="col">What to have ready</th><th scope="col">Next step</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Used car loan</th><td>You’re buying a pre-owned car.</td><td>Seller’s quote and vehicle registration details.</td><td><a href="/contact?loan=used-car#apply">Enquire about a used car loan</a></td></tr>
+          <tr><th scope="row">Loan against car</th><td>You own a car and want to borrow against it.</td><td>Registration details and any existing finance information.</td><td><a href="/contact?loan=car-against#apply">Enquire about a loan against car</a></td></tr>
+          <tr><th scope="row">Car loan top-up</th><td>You have a car loan and want additional funds.</td><td>Current loan statement and outstanding balance.</td><td><a href="/contact?loan=top-up#apply">Enquire about a top-up</a></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="home-other-loan"><a href="/personal-loan">Explore personal loans</a> for expenses outside the car purchase.</p>
+  </div>
+</section>
+
 <section class="section">
   <div class="wrap">
     <h2 class="section-title">Our loan facilitation partner</h2>
@@ -143,38 +162,18 @@
   </div>
 </section>
 
-<section class="section section-dark" id="credit-score">
+<section class="section section-dark credit-section" id="credit-score">
   <div class="wrap two-col">
     <div>
-      <h2 class="section-title">See your credit score before you apply</h2>
-      <p class="muted">Your credit score affects the loan offers you can get. Check it first so there are no surprises.</p>
-      <ul class="tick-list">
-        <li>Verify with an OTP sent to your mobile</li>
-        <li>Your score is shown after verification</li>
-        <li>Use it to plan the loan you ask for</li>
-      </ul>
+      <h2 class="section-title">Check your credit score before you apply</h2>
+      <p class="muted">See what your credit report says, then use Rupeevo’s tools to plan the amount you want to borrow.</p>
     </div>
-    <form class="form" id="creditForm" novalidate>
-      <h3 style="margin-bottom:6px">Check your credit score</h3>
-      <p class="muted" style="margin:0 0 20px">Enter your details. You will verify with an OTP sent to your mobile.</p>
-      <div class="row">
-        <label for="cname">Full name</label>
-        <input id="cname" name="cname" type="text" autocomplete="name" required>
-        <p class="err" data-for="cname"></p>
-      </div>
-      <div class="row">
-        <label for="cmobile">Mobile number</label>
-        <input id="cmobile" name="cmobile" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="10" placeholder="10-digit number" required>
-        <p class="err" data-for="cmobile"></p>
-      </div>
-      <div class="row check">
-        <input id="cconsent" name="cconsent" type="checkbox" required>
-        <label for="cconsent">I agree to be contacted and to the <a href="/privacy">privacy policy</a>, and I allow my credit score to be checked after I verify with an OTP.</label>
-        <p class="err" data-for="cconsent"></p>
-      </div>
-      <button class="btn btn-red btn-block" type="submit">Check credit score</button>
-      <p class="status" id="creditStatus" role="status"></p>
-    </form>
+    <div class="form credit-provider">
+      <h3>Check with TransUnion CIBIL</h3>
+      <p>Continue to CIBIL to enter your details, verify your identity and view your score. The free report is subject to CIBIL’s eligibility terms.</p>
+      <a class="btn btn-red btn-block" href="https://www.cibil.com/freecibilscore">Continue to CIBIL <span aria-hidden="true">↗</span></a>
+      <p class="credit-provider-note">Your details and OTP stay on CIBIL’s website during this check. <a href="/privacy">Rupeevo privacy policy</a></p>
+    </div>
   </div>
 </section>
 
