@@ -75,6 +75,65 @@ var CREDIT_SCORE_URL = "https://www.cibil.com/freecibilscore";
     statusEl.textContent = "WhatsApp is opening with your details. Press send there to finish.";
   }
 
+
+  /* Car purchase and offer comparison */
+  var quoteForm = $("quote-form");
+  if (quoteForm) {
+    var price = $("quote-price"), down = $("quote-down");
+    var message = $("quote-message"), results = $("quote-results");
+
+    function updatePurchase() {
+      down.setCustomValidity("");
+      if (price.validity.valid && down.valueAsNumber > price.valueAsNumber) {
+        down.setCustomValidity("Down payment must be equal to or less than the car price.");
+      }
+      var valid = price.validity.valid && down.validity.valid;
+      var principal = valid ? price.valueAsNumber - down.valueAsNumber : NaN;
+      $("quote-principal").textContent = valid ? inr(principal) : "—";
+      return principal;
+    }
+
+    function showOffer(key, principal) {
+      var months = $("quote-months-" + key).valueAsNumber;
+      var annualRate = $("quote-rate-" + key).valueAsNumber;
+      var fee = $("quote-fee-" + key).valueAsNumber;
+      var payment = monthlyPayment(principal, months, annualRate);
+      var instalments = payment * months;
+      var total = instalments + fee;
+      $("quote-emi-" + key).textContent = inr(payment);
+      $("quote-interest-" + key).textContent = inr(Math.max(0, instalments - principal));
+      $("quote-total-" + key).textContent = inr(total);
+      return Math.round(total);
+    }
+
+    function compareQuotes() {
+      var principal = updatePurchase();
+      results.hidden = true;
+      message.textContent = "";
+      if (!quoteForm.checkValidity()) return;
+      if (principal === 0) {
+        message.textContent = "Your down payment covers the full car price.";
+        return;
+      }
+      var first = showOffer("a", principal);
+      var second = showOffer("b", principal);
+      message.textContent = first === second ? "Both offers have the same estimated total to the nearest rupee." :
+        "Offer " + (first < second ? "A" : "B") + " costs about " + inr(Math.abs(first - second)) + " less over the full tenure.";
+      results.hidden = false;
+    }
+
+    quoteForm.addEventListener("input", function () {
+      var principal = updatePurchase();
+      results.hidden = true;
+      message.textContent = principal === 0 ? "Your down payment covers the full car price." : "";
+    });
+    quoteForm.addEventListener("submit", function (event) {
+      event.preventDefault();
+      compareQuotes();
+    });
+    compareQuotes();
+  }
+
   /* ---------- Mobile menu ---------- */
   var menuBtn = $("menuBtn"), nav = $("mainNav");
   if (menuBtn && nav) {
@@ -88,10 +147,14 @@ var CREDIT_SCORE_URL = "https://www.cibil.com/freecibilscore";
   var amount = $("amount"), tenure = $("tenure"), rate = $("rate");
   var currentType = "used-car";
 
+  function monthlyPayment(principal, months, annualRate) {
+    var rate = annualRate / 1200;
+    return rate === 0 ? principal / months : principal * rate / -Math.expm1(-months * Math.log1p(rate));
+  }
+
   function calc() {
     var P = Number(amount.value), n = Number(tenure.value), annual = Number(rate.value);
-    var r = annual / 12 / 100;
-    var emi = r === 0 ? P / n : (P * r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1);
+    var emi = monthlyPayment(P, n, annual);
     var total = emi * n, interest = total - P;
 
     $("amountOut").textContent = words(P);

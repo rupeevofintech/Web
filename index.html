@@ -62,6 +62,7 @@
   <div class="wrap home-tools-inner">
     <span>Planning your next step?</span>
     <a href="#calculator">EMI calculator <span aria-hidden="true">↗</span></a>
+    <a href="#compare-offers">Compare offers <span aria-hidden="true">↗</span></a>
     <a href="/financial-planner">Financial Planner AI <span aria-hidden="true">↗</span></a>
     <a href="/credit-score">Credit score check <span aria-hidden="true">↗</span></a>
   </div>
@@ -132,6 +133,66 @@
       <a class="btn btn-red btn-block" id="applyFromCalc" href="/contact#apply">Apply for this loan</a>
       <p class="fine">Starting values are examples only. Your actual rate and amount are decided by the lender after checking your profile.</p>
     </div>
+  </div>
+</section>
+
+
+<section class="section home-quote" id="compare-offers" aria-labelledby="quote-title">
+  <div class="wrap">
+    <h2 class="section-title" id="quote-title">Compare two car loan offers</h2>
+    <p class="quote-intro">Start with the car price and your down payment. Enter two quotes for the same loan amount to compare monthly payments and the full cost.</p>
+    <form class="quote-form" id="quote-form">
+      <div class="quote-purchase">
+        <label for="quote-price">Car price (₹)
+            <input id="quote-price" type="number" inputmode="numeric" min="1" max="100000000" step="1" value="500000" required>
+          </label>
+        <label for="quote-down">Down payment (₹)
+            <input id="quote-down" type="number" inputmode="numeric" min="0" max="100000000" step="1" value="100000" required>
+          </label>
+        <div class="quote-borrow"><span>Amount to borrow</span><output id="quote-principal" for="quote-price quote-down">—</output></div>
+      </div>
+      <div class="quote-pair">
+        <fieldset class="quote-panel">
+          <legend>Offer A</legend>
+          <label for="quote-rate-a">Annual interest (%)
+            <input id="quote-rate-a" type="number" inputmode="decimal" min="0" max="100" step="0.01" value="11" required>
+          </label>
+          <label for="quote-months-a">Tenure (months)
+            <input id="quote-months-a" type="number" inputmode="numeric" min="1" max="360" step="1" value="36" required>
+          </label>
+          <label for="quote-fee-a">Upfront loan fees (₹)
+            <input id="quote-fee-a" type="number" inputmode="numeric" min="0" max="10000000" step="1" value="0" required>
+          </label>
+        </fieldset>
+        <fieldset class="quote-panel">
+          <legend>Offer B</legend>
+          <label for="quote-rate-b">Annual interest (%)
+            <input id="quote-rate-b" type="number" inputmode="decimal" min="0" max="100" step="0.01" value="12" required>
+          </label>
+          <label for="quote-months-b">Tenure (months)
+            <input id="quote-months-b" type="number" inputmode="numeric" min="1" max="360" step="1" value="60" required>
+          </label>
+          <label for="quote-fee-b">Upfront loan fees (₹)
+            <input id="quote-fee-b" type="number" inputmode="numeric" min="0" max="10000000" step="1" value="0" required>
+          </label>
+        </fieldset>
+      </div>
+      <p class="quote-note">The example assumes fixed rates and monthly repayments. Enter fees paid separately at the start, including any applicable taxes.</p>
+      <button class="btn btn-black" type="submit">Compare offers</button>
+      <p id="quote-message" role="status"></p>
+      <div class="quote-results" id="quote-results" hidden>
+        <table>
+          <caption>Estimated repayment in rupees</caption>
+          <thead><tr><th scope="col">Cost</th><th scope="col">Offer A</th><th scope="col">Offer B</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Monthly EMI</th><td id="quote-emi-a"></td><td id="quote-emi-b"></td></tr>
+            <tr><th scope="row">Total interest</th><td id="quote-interest-a"></td><td id="quote-interest-b"></td></tr>
+            <tr><th scope="row">Total repaid including fees</th><td id="quote-total-a"></td><td id="quote-total-b"></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <noscript>Enable JavaScript to calculate your loan comparison.</noscript>
+    </form>
   </div>
 </section>
 
