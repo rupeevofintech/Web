@@ -1,16 +1,43 @@
 <header class="site-header">
   <div class="wrap bar">
     <a class="brand" href="/" aria-label="Rupeevo home"><span class="mark" aria-hidden="true">₹</span><span class="name">Rupeevo</span></a>
-    <button class="menu-btn" id="menuBtn" aria-label="Menu" aria-expanded="false" aria-controls="mainNav"><span></span></button>
+    <button class="menu-btn" type="button" id="menuBtn" aria-label="Open menu" aria-expanded="false" aria-controls="mainNav"><span aria-hidden="true"></span></button>
     <nav class="nav" id="mainNav" aria-label="Main">
-      <div class="nav-item"><a href="/#loans">Loans</a><ul class="sub"><li><a href="/new-car-loan">New car loan</a></li><li><a href="/used-car-loan">Used car loan</a></li><li><a href="/loan-against-car">Loan against car</a></li><li><a href="/top-up-loan">Car loan top-up</a></li><li><a href="/car-loan-balance-transfer">Car loan balance transfer</a></li><li><a href="/personal-loan">Personal loan</a></li><li><a href="/business-loan">Business loan</a></li><li><a href="/home-loan">Home loan</a></li></ul></div>
-      <a href="/emi-calculator">EMI calculator</a>
-      <a href="/financial-planner">Financial Planner AI</a>
-      <a href="/credit-score">Credit score</a>
-      <a href="/about">About</a>
-      <a href="/blog">Blog</a>
-      <a href="/web-stories">Web stories</a>
-      <a href="/contact">Contact</a>
+      <ul class="nav-list">
+        <li><details name="site-navigation"><summary>Car loans</summary>
+          <ul class="sub">
+            <li><a href="/new-car-loan">New car loan</a></li>
+            <li><a href="/used-car-loan">Used car loan</a></li>
+            <li><a href="/loan-against-car">Loan against car</a></li>
+            <li><a href="/top-up-loan">Car loan top-up</a></li>
+            <li><a href="/car-loan-balance-transfer">Car loan balance transfer</a></li>
+            <li><a href="/#loans">Explore all loans</a></li>
+          </ul>
+        </details></li>
+        <li><details name="site-navigation"><summary>Other loans</summary>
+          <ul class="sub">
+            <li><a href="/personal-loan">Personal loan</a></li>
+            <li><a href="/business-loan">Business loan</a></li>
+            <li><a href="/home-loan">Home loan</a></li>
+          </ul>
+        </details></li>
+        <li><details name="site-navigation"><summary>Tools</summary>
+          <ul class="sub">
+            <li><a href="/emi-calculator">EMI calculator</a></li>
+            <li><a href="/financial-planner">Financial Planner AI</a></li>
+            <li><a href="/credit-score">Credit score</a></li>
+          </ul>
+        </details></li>
+        <li><details name="site-navigation"><summary>Insights</summary>
+          <ul class="sub">
+            <li><a href="/market-watch">Market Watch</a></li>
+            <li><a href="/blog">Blog</a></li>
+            <li><a href="/web-stories">Web stories</a></li>
+          </ul>
+        </details></li>
+        <li><a href="/about">About</a></li>
+        <li><a href="/contact">Contact</a></li>
+      </ul>
     </nav>
     <a class="btn btn-red" href="/contact#apply">Apply now</a>
   </div>

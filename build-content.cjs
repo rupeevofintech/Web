@@ -89,6 +89,27 @@ function page({ title, desc, urlPath, inner, headExtra = "" }) {
   return head + HEADER + inner + FOOTER;
 }
 
+// Static product pages and CMS pages share the same public navigation.
+function applySiteHeaders(directory, template) {
+  for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+    const file = path.join(directory, entry.name);
+    if (entry.isDirectory()) {
+      applySiteHeaders(file, template);
+      continue;
+    }
+    if (!entry.name.endsWith(".html")) continue;
+    const html = fs.readFileSync(file, "utf8");
+    if (!html.includes('<header class="site-header">')) continue;
+    const route = "/" + path.relative(DIST, file).split(path.sep).join("/").replace(/\.html$/, "").replace(/^index$/, "");
+    const header = template.replace(/href="(\/[^"]*)"/g, (attr, href) => {
+      if (href === route) return attr + ' aria-current="page"';
+      if (href !== "/" && route.startsWith(href + "/")) return attr + ' aria-current="location"';
+      return attr;
+    });
+    fs.writeFileSync(file, html.replace(/<header class="site-header">[\s\S]*?<\/header>/, () => header));
+  }
+}
+
 const pageHero = (h1, lead, crumbs) =>
   `<section class="page-hero"><div class="wrap"><p class="crumbs">${crumbs}</p><h1>${esc(h1)}</h1><p class="lead">${esc(lead)}</p></div></section>\n`;
 
@@ -316,11 +337,14 @@ async function loadPosts() {
     return `<li><time datetime="${date}">${esc(dateText(date))}</time><h3><a href="/blog/${p.slug}">${esc(p.title)}</a></h3><p>${esc(p.description)}</p></li>`;
   }).join("")}</ul>`;
   const marketFile = path.join(DIST, "market-watch.html");
+  const guide = blogs.find(p => p.slug === "rbi-repo-rate-car-loan-emi");
+  let market = fs.readFileSync(marketFile, "utf8").replace("<!--BORROWER_GUIDE-->",
+    guide ? '<a href="/blog/rbi-repo-rate-car-loan-emi">When does a repo cut change my EMI?</a>' : "");
   if (wraps.length) {
-    const html = fs.readFileSync(marketFile, "utf8").replace(/<!--MARKET_WRAPS_START-->[\s\S]*?<!--MARKET_WRAPS_END-->/,
-      () => listWraps(wraps.slice(0, 5)) + '<a href="/market-watch/archive">Browse all closing reports</a>');
-    fs.writeFileSync(marketFile, html, "utf8");
+    market = market.replace(/<!--MARKET_WRAPS_START-->[\s\S]*?<!--MARKET_WRAPS_END-->/,
+      () => '<h3>Closing reports</h3>' + listWraps(wraps.slice(0, 5)) + '<a href="/market-watch/archive">Browse all closing reports</a>');
   }
+  fs.writeFileSync(marketFile, market, "utf8");
   write("market-wrap-releases.json", JSON.stringify(wraps.slice(0, 14).map(p => p.slug)));
   const archive = '<div class="mw"><section class="mw-section wrap"><p><a href="/market-watch#daily-wrap">India markets</a> / Daily reports</p><h1>Indian stock market closing reports</h1>' +
     (wraps.length ? listWraps(wraps) : '<p>The archive begins with the first published closing report.</p>') + '</section></div>';
@@ -361,5 +385,6 @@ async function loadPosts() {
   sm = sm.replace("</urlset>", add + "</urlset>");
   fs.writeFileSync(smPath, sm, "utf8");
 
+  applySiteHeaders(DIST, HEADER.slice(0, HEADER.indexOf("</header>") + "</header>".length));
   console.log(`Built ${blogs.length} blog post(s) and ${okStories.length} web story(ies).`);
 })();

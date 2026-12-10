@@ -132,3 +132,11 @@
 .mw-report-list time { color: var(--sea); font-size: .87rem; font-weight: 700; }
 .mw-report-list h3 { margin: 5px 0; font-size: 1.15rem; }
 .mw-report-list p { color: var(--ink-soft); margin: 0; max-width: 75ch; }
+
+.mw-news { border: 1px solid var(--border); padding: clamp(14px, 3vw, 25px); border-radius: 12px; }
+.mw-news-controls:not([hidden]) { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
+.mw-news-controls label { font-weight: 700; }
+.mw-news-controls select { min-height: 44px; padding: 7px 14px; border: 1px solid #aeb9c2; border-radius: 7px; font: inherit; color: #172b3b; background: white; }
+.mw-news iframe { max-width: 100%; }
+.mw-news .mw-footnote { margin-bottom: 0; }
+.mw-news .mw-footnote a { display: inline-block; }

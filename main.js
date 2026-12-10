@@ -138,12 +138,65 @@ var CREDIT_SCORE_URL = "https://www.cibil.com/freecibilscore";
     compareQuotes();
   }
 
-  /* ---------- Mobile menu ---------- */
+  /* ---------- Shared site navigation ---------- */
   var menuBtn = $("menuBtn"), nav = $("mainNav");
   if (menuBtn && nav) {
-    menuBtn.addEventListener("click", function () {
-      var open = nav.classList.toggle("open");
-      menuBtn.setAttribute("aria-expanded", open ? "true" : "false");
+    var header = nav.closest(".site-header");
+    var sections = Array.from(nav.querySelectorAll("details"));
+    var mobileLayout = window.matchMedia("(max-width: 960px)");
+    header.classList.add("nav-ready");
+    var hoverTimer;
+    sections.forEach(function (section) {
+      section.addEventListener("pointerenter", function (event) {
+        if (event.pointerType !== "mouse" || mobileLayout.matches) return;
+        clearTimeout(hoverTimer);
+        hoverTimer = setTimeout(function () { section.open = true; }, 160);
+      });
+      section.addEventListener("pointerleave", function (event) {
+        if (event.pointerType !== "mouse" || mobileLayout.matches) return;
+        clearTimeout(hoverTimer);
+        if (!section.contains(document.activeElement)) section.open = false;
+      });
+    });
+    nav.addEventListener("pointerdown", function () { clearTimeout(hoverTimer); });
+
+    function closeSections() {
+      clearTimeout(hoverTimer);
+      sections.forEach(function (section) { section.open = false; });
+    }
+
+    function setMenu(open) {
+      nav.classList.toggle("open", open);
+      menuBtn.setAttribute("aria-expanded", String(open));
+      menuBtn.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+      if (!open) closeSections();
+    }
+
+    menuBtn.addEventListener("click", function () { setMenu(!nav.classList.contains("open")); });
+    mobileLayout.addEventListener("change", function () { setMenu(false); });
+    nav.addEventListener("click", function (event) {
+      if (event.target.closest("a")) setMenu(false);
+    });
+    document.addEventListener("pointerdown", function (event) {
+      if (!header.contains(event.target)) setMenu(false);
+    });
+    document.addEventListener("focusin", function (event) {
+      if (!header.contains(event.target)) setMenu(false);
+      else sections.forEach(function (section) {
+        if (section.open && !section.contains(event.target)) section.open = false;
+      });
+    });
+    document.addEventListener("keydown", function (event) {
+      if (event.key !== "Escape") return;
+      clearTimeout(hoverTimer);
+      var current = nav.querySelector("details[open]");
+      if (current) {
+        current.open = false;
+        current.querySelector("summary").focus();
+      } else if (nav.classList.contains("open")) {
+        setMenu(false);
+        menuBtn.focus();
+      }
     });
   }
 

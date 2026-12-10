@@ -32,7 +32,7 @@
       observer.disconnect();
       clearTimeout(timer);
       if (loaded) status.remove();
-      else status.textContent = 'Chart service unavailable here. Use the source links to view the data.';
+      else status.textContent = 'TradingView could not load here. Open the source links below.';
     }
     const observer = new MutationObserver(() => {
       const frame = box.querySelector('iframe');
@@ -82,6 +82,29 @@
   }
   readHash();
   window.addEventListener('hashchange', readHash);
+
+  const newsTopic = document.getElementById('mw-news-topic');
+  const newsHost = document.getElementById('mw-news-widget');
+  function showHeadlines() {
+    const symbol = newsTopic.value;
+    const label = newsTopic.selectedOptions[0].textContent + ' headlines';
+    mountWidget(newsHost, 'timeline', {
+      feedMode: 'symbol', symbol, displayMode: 'regular', height: 430, isTransparent: false
+    }, '/symbols/' + symbol.replace(':', '-') + '/news/', label);
+  }
+  newsTopic.parentElement.hidden = false;
+  newsTopic.addEventListener('change', showHeadlines);
+  if ('IntersectionObserver' in window) {
+    const newsObserver = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) {
+        newsObserver.disconnect();
+        if (!newsHost.childElementCount) showHeadlines();
+      }
+    }, {rootMargin: '300px'});
+    newsObserver.observe(newsHost);
+  } else {
+    showHeadlines();
+  }
 
   function loadOnOpen(id, type, config, source, label) {
     const details = document.getElementById(id);
