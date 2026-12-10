@@ -15,10 +15,14 @@ var CREDIT_SCORE_URL = "https://www.cibil.com/freecibilscore";
   var $ = function (id) { return document.getElementById(id); };
 
   var LOAN_NAMES = {
+    "new-car": "New car loan",
     "used-car": "Used car loan",
     "car-against": "Loan against car",
-    "top-up": "Top-up loan",
-    "personal": "Personal loan"
+    "top-up": "Car loan top-up",
+    "balance-transfer": "Car loan balance transfer",
+    "personal": "Personal loan",
+    "business": "Business loan",
+    "home": "Home loan"
   };
 
   // Starting examples for each loan type (amount in rupees, tenure in months, rate in % per year)
