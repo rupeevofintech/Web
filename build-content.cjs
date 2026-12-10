@@ -270,16 +270,13 @@ async function loadPosts() {
     console.error("Could not read posts from Supabase. Stopping so the live site is not changed.\n", err.message);
     process.exit(1);
   }
-  if (rows === null) {
-    console.log("Supabase is not set up yet. Site copied as it is.");
-    return;
-  }
+  if (rows === null) rows = [];
 
-  const needed = ["head.html", "header.html", "footer.html", "cta.html", "static-posts.json"];
+  const needed = ["head.html", "header.html", "footer.html", "cta.html", "static-posts.json", "featured-stories.json"];
   const missing = needed.filter((f) => !fs.existsSync(path.join(ROOT, "templates", f)));
   if (missing.length) {
     console.error("STOP: these files are missing from the 'templates' folder in your GitHub repo: " + missing.join(", ") +
-      ". Upload the whole 'templates' folder (5 files) from the zip, then redeploy.");
+      ". Restore the templates folder, then redeploy.");
     process.exit(1);
   }
   console.log("Step 3: building blog and web story pages");
@@ -295,7 +292,10 @@ async function loadPosts() {
 
   blogs.forEach((p) => write(`blog/${p.slug}.html`, blogPostPage(p)));
   const okStories = [];
-  stories.forEach((p) => {
+  const featuredStories = JSON.parse(tpl("featured-stories.json"));
+  const publishedStorySlugs = new Set(stories.map((p) => p.slug));
+  const storyFeed = [...stories, ...featuredStories.filter((p) => !publishedStorySlugs.has(p.slug))];
+  storyFeed.forEach((p) => {
     const html = storyPage(p);
     if (!html) { console.warn("Story skipped (needs a cover image and at least one slide):", p.slug); return; }
     write(`web-stories/${p.slug}.html`, html);
@@ -304,16 +304,23 @@ async function loadPosts() {
 
   // Blog list: database posts first, then the sample articles that ship with the site
   const dbSlugs = new Set(blogs.map((b) => b.slug));
-  const samples = STATIC_POSTS.filter((s) => !dbSlugs.has(s.slug)).map((s) => ({ slug: s.slug, title: s.title, description: s.desc }));
+  const samples = STATIC_POSTS.filter((s) => !dbSlugs.has(s.slug)).map((s) => ({ slug: s.slug, title: s.title, description: s.desc, cover_url: s.cover_url }));
   write("blog.html", blogListPage([...blogs, ...samples]));
   write("web-stories.html", storiesListPage(okStories));
 
-  // Home page: latest 3 posts
-  const latest = [...blogs, ...samples].slice(0, 3).map((p) =>
-    `<li><div><h3><a href="/blog/${p.slug}">${esc(p.title)}</a></h3><p>${esc(p.description)}</p></div><a class="link" href="/blog/${p.slug}">Read</a></li>`).join("");
+  // Feature published CMS entries first, followed by the built-in guides.
+  const latest = [...blogs, ...samples].slice(0, 3).map((p) => {
+    const photo = isHttps(p.cover_url) ? `<img src="${esc(p.cover_url)}" alt="" loading="lazy" width="540" height="312">` : "";
+    return `<article class="editorial-card">${photo}<div><h3><a href="/blog/${p.slug}">${esc(p.title)}</a></h3><p>${esc(p.description)}</p></div></article>`;
+  }).join("\n");
+  const latestStories = okStories.slice(0, 3).map((p) => {
+    const poster = isHttps(p.cover_url) ? p.cover_url : p.slides.find((s) => isHttps(s.image)).image;
+    return `<a class="editorial-story" href="/web-stories/${p.slug}"><img src="${esc(poster)}" alt="" width="260" height="340" loading="lazy"><span>${esc(p.title)}</span></a>`;
+  }).join("\n");
   const homePath = path.join(DIST, "index.html");
-  const home = fs.readFileSync(homePath, "utf8").replace(/<!--BLOG_LATEST_START-->[\s\S]*?<!--BLOG_LATEST_END-->/,
-    `<!--BLOG_LATEST_START-->${latest}<!--BLOG_LATEST_END-->`);
+  const home = fs.readFileSync(homePath, "utf8")
+    .replace(/<!--BLOG_LATEST_START-->[\s\S]*?<!--BLOG_LATEST_END-->/, () => `<!--BLOG_LATEST_START-->${latest}<!--BLOG_LATEST_END-->`)
+    .replace(/<!--STORIES_START-->[\s\S]*?<!--STORIES_END-->/, () => `<!--STORIES_START-->${latestStories}<!--STORIES_END-->`);
   fs.writeFileSync(homePath, home, "utf8");
 
   // Sitemap

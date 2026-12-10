@@ -1,0 +1,60 @@
+[
+  {
+    "slug": "before-you-book-a-used-car",
+    "title": "Before you book a used car",
+    "description": "Four checks to make before paying a booking amount.",
+    "cover_url": "https://www.rupeevo.com/images/used-car-loan-documents.webp",
+    "published_at": "2026-12-10T00:00:00+05:30",
+    "slides": [
+      {
+        "heading": "Before you book a used car",
+        "text": "Put the vehicle, the seller and the funding together before committing to a booking.",
+        "image": "https://www.rupeevo.com/images/used-car-loan-documents.webp"
+      },
+      {
+        "heading": "Match the paperwork",
+        "text": "Check the seller’s quote against the registration details of the car you inspected."
+      },
+      {
+        "heading": "Ask about existing finance",
+        "text": "If a financier is listed, ask for the current status and how clearance will be documented."
+      },
+      {
+        "heading": "Check the cash due",
+        "text": "Subtract the approved loan from the sale price, then add charges payable separately. Ask about the booking refund terms.",
+        "image": "https://www.rupeevo.com/images/used-car-loan-documents.webp"
+      }
+    ],
+    "cta_text": "Read the full guide",
+    "cta_url": "https://www.rupeevo.com/blog/used-car-loan-documents-checklist"
+  },
+  {
+    "slug": "compare-two-car-loan-quotes",
+    "title": "How to compare two car loan quotes",
+    "description": "Read an EMI quote alongside tenure, charges and total repayment.",
+    "cover_url": "https://www.rupeevo.com/images/used-car-loan-emi.webp",
+    "published_at": "2026-12-10T00:00:00+05:30",
+    "slides": [
+      {
+        "heading": "Two quotes, one comparison",
+        "text": "Start with the same amount borrowed in each quote.",
+        "image": "https://www.rupeevo.com/images/used-car-loan-emi.webp"
+      },
+      {
+        "heading": "Read the tenure",
+        "text": "Write down the number of monthly payments as well as the EMI."
+      },
+      {
+        "heading": "Check the fees",
+        "text": "Ask which fees you pay upfront and which costs are already inside the financed amount."
+      },
+      {
+        "heading": "Compare the final totals",
+        "text": "Add scheduled instalments and separately payable loan fees. See which offer fits your monthly budget.",
+        "image": "https://www.rupeevo.com/images/used-car-loan-emi.webp"
+      }
+    ],
+    "cta_text": "Read the full guide",
+    "cta_url": "https://www.rupeevo.com/blog/used-car-loan-emi-vs-total-cost"
+  }
+]
