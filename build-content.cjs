@@ -329,10 +329,12 @@ async function loadPosts() {
     okStories.push(p);
   });
 
-  // Date in the slug is the actual exchange session, including reports caught up after a delay.
-  const wraps = blogs.filter(p => /^india-market-close-\d{4}-\d{2}-\d{2}$/.test(p.slug))
-    .sort((a, b) => b.slug.localeCompare(a.slug));
-  const listWraps = (items) => `<ul class="mw-report-list">${items.map(p => {
+  // Briefs use the Indian publication date. Closing reports use the exchange session date.
+  const reports = blogs.filter(p => /^india-market-(brief|close)-\d{4}-\d{2}-\d{2}$/.test(p.slug))
+    .sort((a, b) => b.slug.slice(-10).localeCompare(a.slug.slice(-10)));
+  const briefs = reports.filter(p => p.slug.startsWith("india-market-brief-"));
+  const wraps = reports.filter(p => p.slug.startsWith("india-market-close-"));
+  const listReports = (items) => `<ul class="mw-report-list">${items.map(p => {
     const date = p.slug.slice(-10);
     return `<li><time datetime="${date}">${esc(dateText(date))}</time><h3><a href="/blog/${p.slug}">${esc(p.title)}</a></h3><p>${esc(p.description)}</p></li>`;
   }).join("")}</ul>`;
@@ -340,16 +342,25 @@ async function loadPosts() {
   const guide = blogs.find(p => p.slug === "rbi-repo-rate-car-loan-emi");
   let market = fs.readFileSync(marketFile, "utf8").replace("<!--BORROWER_GUIDE-->",
     guide ? '<a href="/blog/rbi-repo-rate-car-loan-emi">When does a repo cut change my EMI?</a>' : "");
+  if (briefs.length) {
+    const section = `<section class="mw-section wrap mw-wrap-section" id="daily-brief" aria-labelledby="daily-brief-title">
+      <h2 id="daily-brief-title">India markets and car finance</h2>
+      ${listReports(briefs.slice(0, 3))}
+      <a href="/market-watch/archive">All market updates</a>
+    </section>`;
+    market = market.replace("<!--DAILY_BRIEF_LINK-->", '<a href="#daily-brief">Daily updates</a>')
+      .replace("<!--DAILY_BRIEFS-->", () => section);
+  }
   if (wraps.length) {
     market = market.replace(/<!--MARKET_WRAPS_START-->[\s\S]*?<!--MARKET_WRAPS_END-->/,
-      () => '<h3>Closing reports</h3>' + listWraps(wraps.slice(0, 5)) + '<a href="/market-watch/archive">Browse all closing reports</a>');
+      () => '<h3>Closing reports</h3>' + listReports(wraps.slice(0, 5)) + '<a href="/market-watch/archive">All market updates</a>');
   }
   fs.writeFileSync(marketFile, market, "utf8");
   write("market-wrap-releases.json", JSON.stringify(wraps.slice(0, 14).map(p => p.slug)));
-  const archive = '<div class="mw"><section class="mw-section wrap"><p><a href="/market-watch#daily-wrap">India markets</a> / Daily reports</p><h1>Indian stock market closing reports</h1>' +
-    (wraps.length ? listWraps(wraps) : '<p>The archive begins with the first published closing report.</p>') + '</section></div>';
-  write("market-watch/archive.html", page({ title:"Daily stock market closing reports | Rupeevo",
-    desc:"Browse dated NSE closing prices and daily changes for Indian bank and automobile shares.",
+  const archive = '<div class="mw"><section class="mw-section wrap"><p><a href="/market-watch">India markets</a> / Archive</p><h1>Indian stock market and car finance updates</h1>' +
+    (reports.length ? listReports(reports) : '<p>The archive begins with the first published market update.</p>') + '</section></div>';
+  write("market-watch/archive.html", page({ title:"Indian stock market and car finance updates | Rupeevo",
+    desc:"Read dated market recaps, banking and auto news, and practical guides to car loan costs in India.",
     urlPath:"/market-watch/archive", inner:archive, headExtra:'<link rel="stylesheet" href="/market-watch.css">' }));
 
   // Blog list: database posts first, then the sample articles that ship with the site
@@ -378,7 +389,7 @@ async function loadPosts() {
   let sm = fs.readFileSync(smPath, "utf8");
   const existingUrls = new Set(Array.from(sm.matchAll(/<loc>([^<]+)<\/loc>/g), (match) => match[1]));
   const add = [
-    ...(wraps.length ? [{ loc: "/market-watch/archive", d: wraps[0].published_at }] : []),
+    ...(reports.length ? [{ loc: "/market-watch/archive", d: reports[0].published_at }] : []),
     ...blogs.map((p) => ({ loc: `/blog/${p.slug}`, d: p.updated_at || p.published_at })),
     ...okStories.map((p) => ({ loc: `/web-stories/${p.slug}`, d: p.updated_at || p.published_at })),
   ].filter((u) => !existingUrls.has(`${SITE}${u.loc}`)).map((u) => `  <url><loc>${SITE}${u.loc}</loc><lastmod>${dateIso(u.d)}</lastmod></url>\n`).join("");
