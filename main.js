@@ -14,6 +14,13 @@ var CREDIT_SCORE_URL = "https://www.cibil.com/freecibilscore";
   var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var $ = function (id) { return document.getElementById(id); };
 
+  // Use the system font immediately, then apply the web fonts once their CSS is ready.
+  var blogFonts = document.querySelector("link[data-blog-fonts]");
+  if (blogFonts) {
+    if (blogFonts.sheet) blogFonts.media = "all";
+    else blogFonts.addEventListener("load", function () { blogFonts.media = "all"; }, { once: true });
+  }
+
   var LOAN_NAMES = {
     "new-car": "New car loan",
     "used-car": "Used car loan",
@@ -404,6 +411,32 @@ var CREDIT_SCORE_URL = "https://www.cibil.com/freecibilscore";
     start();
   }
 
+  // Prefetch only nearby articles. Native navigation still handles links and Back.
+  var articleLinks = document.querySelectorAll('.post-list a[href^="/blog/"], .editorial-articles a[href^="/blog/"], .mw-report-list a[href^="/blog/"]');
+  var canPrefetch = HTMLScriptElement.supports && HTMLScriptElement.supports("speculationrules");
+  var connection = navigator.connection;
+  var limitData = connection && (connection.saveData || /2g/.test(connection.effectiveType));
+  if (articleLinks.length && canPrefetch && !limitData && "IntersectionObserver" in window) {
+    var prefetched = new Set();
+    var articleObserver = new IntersectionObserver(function (entries) {
+      var urls = [];
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        articleObserver.unobserve(entry.target);
+        var url = entry.target.href;
+        if (entry.target.origin !== location.origin || prefetched.has(url)) return;
+        prefetched.add(url);
+        urls.push(url);
+      });
+      if (!urls.length) return;
+      var rules = document.createElement("script");
+      rules.type = "speculationrules";
+      rules.textContent = JSON.stringify({ prefetch: [{ urls: urls, eagerness: "immediate" }] });
+      document.head.appendChild(rules);
+    }, { rootMargin: "160px 0px" });
+    articleLinks.forEach(function (link) { articleObserver.observe(link); });
+  }
+
   /* ---------- Scroll reveal ---------- */
   var revealEls = document.querySelectorAll(".section .wrap > *, .cta-inner, .stats-grid > *");
   if ("IntersectionObserver" in window && !reduceMotion) {
@@ -413,6 +446,8 @@ var CREDIT_SCORE_URL = "https://www.cibil.com/freecibilscore";
       });
     }, { threshold: 0.12 });
     revealEls.forEach(function (el, i) {
+      // Long articles and lists may never fit enough of their height into a phone viewport.
+      if (el.matches("article.prose, .post-list, .editorial-articles")) return;
       el.classList.add("reveal");
       el.style.transitionDelay = (el.parentElement && el.parentElement.classList.contains("stats-grid")) ? (i % 4) * 90 + "ms" : "0ms";
       io.observe(el);

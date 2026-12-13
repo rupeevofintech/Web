@@ -89,6 +89,21 @@ function page({ title, desc, urlPath, inner, headExtra = "" }) {
   return head + HEADER + inner + FOOTER;
 }
 
+// Keep the first render of blog pages independent of Google's font stylesheet.
+const blogScriptVersion = require("node:crypto").createHash("sha256")
+  .update(fs.readFileSync(path.join(ROOT, "main.js"))).digest("hex").slice(0, 12);
+
+function prepareBlogPage(html, route) {
+  const isBlog = route === "/blog" || route.startsWith("/blog/");
+  if (!isBlog && !html.includes('href="/blog/')) return html;
+
+  // Reuse the same cached script when a reader follows an article link.
+  html = html.replace('<script src="/main.js">', `<script src="/main.js?v=${blogScriptVersion}">`);
+  if (!isBlog) return html;
+  return html.replace('<link href="https://fonts.googleapis.com/css2?',
+    '<link media="print" data-blog-fonts href="https://fonts.googleapis.com/css2?');
+}
+
 // Static product pages and CMS pages share the same public navigation.
 function applySiteHeaders(directory, template) {
   for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
@@ -106,7 +121,8 @@ function applySiteHeaders(directory, template) {
       if (href !== "/" && route.startsWith(href + "/")) return attr + ' aria-current="location"';
       return attr;
     });
-    fs.writeFileSync(file, html.replace(/<header class="site-header">[\s\S]*?<\/header>/, () => header));
+    const pageHtml = html.replace(/<header class="site-header">[\s\S]*?<\/header>/, () => header);
+    fs.writeFileSync(file, prepareBlogPage(pageHtml, route));
   }
 }
 
@@ -116,7 +132,7 @@ const pageHero = (h1, lead, crumbs) =>
 /* ---------- blog ---------- */
 function blogPostPage(p) {
   const url = `${SITE}/blog/${p.slug}`;
-  const cover = isHttps(p.cover_url) ? `<img src="${esc(p.cover_url)}" alt="${esc(p.title)}" width="1200" height="630">` : "";
+  const cover = isHttps(p.cover_url) ? `<img src="${esc(p.cover_url)}" alt="${esc(p.title)}" width="1200" height="800" decoding="async">` : "";
   const ld = {
     "@context": "https://schema.org", "@type": "Article", headline: p.title,
     description: p.description || "", datePublished: p.published_at,
@@ -129,9 +145,13 @@ function blogPostPage(p) {
     (isHttps(p.cover_url) ? `<meta property="og:image" content="${esc(p.cover_url)}">\n` : "") +
     `<meta property="article:published_time" content="${esc(p.published_at)}">\n` +
     `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>`;
+  // Let readers start the opening paragraph while the cover downloads.
+  const body = sanitize(p.body);
+  const intro = body.match(/^\s*<p>[\s\S]*?<\/p>/);
+  const article = intro ? intro[0] + cover + body.slice(intro[0].length) : cover + body;
   const inner = pageHero(p.title, `Published ${dateText(p.published_at)}`,
       '<a href="/">Home</a> / <a href="/blog">Blog</a> / Article') +
-    `<section class="section"><div class="wrap"><article class="prose">${cover}${sanitize(p.body)}
+    `<section class="section"><div class="wrap"><article class="prose">${article}
   <p class="note">Want to see what a loan would cost you? <a class="link" href="/emi-calculator">Open the EMI calculator</a></p>
 </article></div></section>\n` + CTA;
   return page({ title: `${p.title} | ${NAME}`, desc: p.description || p.title, urlPath: `/blog/${p.slug}`, inner, headExtra });
