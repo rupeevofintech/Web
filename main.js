@@ -145,6 +145,11 @@ var CREDIT_SCORE_URL = "https://www.cibil.com/freecibilscore";
     compareQuotes();
   }
 
+  document.querySelectorAll("[data-print]").forEach(function (button) {
+    button.hidden = false;
+    button.addEventListener("click", function () { window.print(); });
+  });
+
   /* ---------- Shared site navigation ---------- */
   var menuBtn = $("menuBtn"), nav = $("mainNav");
   if (menuBtn && nav) {
@@ -216,9 +221,32 @@ var CREDIT_SCORE_URL = "https://www.cibil.com/freecibilscore";
     return rate === 0 ? principal / months : principal * rate / -Math.expm1(-months * Math.log1p(rate));
   }
 
+  var salePrice = $("salePrice"), cashFees = $("cashFees");
+  function estimateCash() {
+    var price = salePrice.valueAsNumber;
+    var fees = cashFees.valueAsNumber;
+    var principal = Number(amount.value);
+    var note = $("cashExplanation"), result = $("cashNeeded");
+    if (!salePrice.checkValidity() || !cashFees.checkValidity()) {
+      note.textContent = "Enter the price and fees in whole rupees. Enter 0 for no fees.";
+      result.textContent = "";
+      return;
+    }
+    if (principal > price) {
+      note.textContent = "The loan exceeds the seller’s price. Reduce the amount or check the price.";
+      result.textContent = "";
+      return;
+    }
+    note.textContent = inr(price) + " price − " + inr(principal) + " loan + " + inr(fees) + " fees";
+    result.textContent = inr(price - principal + fees) + " upfront";
+  }
+
   function calc() {
     var P = Number(amount.value), n = Number(tenure.value), annual = Number(rate.value);
     var emi = monthlyPayment(P, n, annual);
+    if (salePrice && currentType === "used-car") estimateCash();
+    var enquiry = $("calculatorEnquiry");
+    if (enquiry) enquiry.href = "/contact?loan=" + currentType + "&amount=" + P + "#apply";
     var total = emi * n, interest = total - P;
 
     $("amountOut").textContent = words(P);
@@ -237,9 +265,16 @@ var CREDIT_SCORE_URL = "https://www.cibil.com/freecibilscore";
 
   function selectType(type, applyPreset) {
     currentType = type;
+    if (salePrice) {
+      var onPurchase = type === "used-car";
+      $("budgetTitle").textContent = onPurchase ? "How much cash will you need?" : "What will this loan cost?";
+      $("purchaseEstimate").hidden = !onPurchase;
+      $("otherProduct").hidden = onPurchase;
+      $("calc-title").textContent = onPurchase ? "Used car loan EMI calculator" : LOAN_NAMES[type] + " EMI calculator";
+    }
     var tabs = document.querySelectorAll(".tabs button");
     for (var i = 0; i < tabs.length; i++) {
-      tabs[i].setAttribute("aria-selected", tabs[i].getAttribute("data-type") === type ? "true" : "false");
+      tabs[i].setAttribute("aria-pressed", tabs[i].getAttribute("data-type") === type ? "true" : "false");
     }
     if (applyPreset) {
       var p = PRESETS[type];
@@ -254,6 +289,10 @@ var CREDIT_SCORE_URL = "https://www.cibil.com/freecibilscore";
     });
     [amount, tenure, rate].forEach(function (el) { el.addEventListener("input", calc); });
 
+    if (salePrice) {
+      salePrice.addEventListener("input", estimateCash);
+      cashFees.addEventListener("input", estimateCash);
+    }
     // Loan pages can set a starting loan type: <body data-loan="personal">
     var start = document.body.getAttribute("data-loan");
     selectType(PRESETS[start] ? start : "used-car", true);
@@ -305,13 +344,17 @@ var CREDIT_SCORE_URL = "https://www.cibil.com/freecibilscore";
       var mobile = form.elements.mobile.value.trim();
       var city = form.elements.city.value.trim();
       var amt = Number(form.elements.amount.value.replace(/[^\d]/g, ""));
-      ["name", "mobile", "city", "amount", "consent"].forEach(function (f) { showError(f, ""); });
+      ["name", "mobile", "city", "loanType", "amount", "consent"].forEach(function (f) { showError(f, ""); });
 
       if (name.length < 2) { showError("name", "Enter your full name."); ok = false; }
       if (!/^[6-9]\d{9}$/.test(mobile)) { showError("mobile", "Enter a 10-digit Indian mobile number starting with 6, 7, 8 or 9."); ok = false; }
       if (city.length < 2) { showError("city", "Enter your city."); ok = false; }
+      if (!form.elements.loanType.value) {
+        showError("loanType", "Choose the loan you want to discuss.");
+        ok = false;
+      }
       if (!amt || amt < 10000) { showError("amount", "Enter the amount you need, for example 500000."); ok = false; }
-      if (!form.elements.consent.checked) { showError("consent", "Tick this box so we can contact you."); ok = false; }
+      if (!form.elements.consent.checked) { showError("consent", "Please read and accept the enquiry consent to continue."); ok = false; }
       return ok;
     };
 
@@ -365,6 +408,9 @@ var CREDIT_SCORE_URL = "https://www.cibil.com/freecibilscore";
         "Amount: ₹" + Number(data.amount).toLocaleString("en-IN");
       openWhatsApp(msg, statusEl);
     });
+    // Allow data entry only once the handler can prevent native submission.
+    if ($("enquiryFields")) $("enquiryFields").disabled = false;
+    if ($("enquiryFallback")) $("enquiryFallback").hidden = true;
   }
 
   /* ---------- Hero slider ---------- */
@@ -444,10 +490,10 @@ var CREDIT_SCORE_URL = "https://www.cibil.com/freecibilscore";
       entries.forEach(function (en) {
         if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); }
       });
-    }, { threshold: 0.12 });
+    }, { threshold: 0 });
     revealEls.forEach(function (el, i) {
       // Long articles and lists may never fit enough of their height into a phone viewport.
-      if (el.matches("article.prose, .post-list, .editorial-articles")) return;
+      if (el.matches("article.prose, .post-list, .editorial-articles") || el.closest(".used-plan") || el.getBoundingClientRect().top < window.innerHeight) return;
       el.classList.add("reveal");
       el.style.transitionDelay = (el.parentElement && el.parentElement.classList.contains("stats-grid")) ? (i % 4) * 90 + "ms" : "0ms";
       io.observe(el);

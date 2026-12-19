@@ -29,7 +29,7 @@ const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) =>
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const dateText = (iso) => new Date(iso).toLocaleDateString("en-IN",
   { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" });
-const dateIso = (iso) => new Date(iso).toISOString().slice(0, 10);
+const dateIso = (iso) => new Date(iso).toLocaleDateString("sv-SE", { timeZone: "Asia/Kolkata" });
 const isHttps = (u) => typeof u === "string" && /^https:\/\//i.test(u.trim());
 
 function copyStatic() {
@@ -85,23 +85,66 @@ let HEAD, HEADER, FOOTER, CTA, STATIC_POSTS;
 
 function page({ title, desc, urlPath, inner, headExtra = "" }) {
   let head = HEAD.replace(/\{\{TITLE\}\}/g, esc(title)).replace(/\{\{DESC\}\}/g, esc(desc)).replace(/\{\{PATH\}\}/g, urlPath);
+  if (urlPath.startsWith("/blog/")) head = head.replace('property="og:type" content="website"', 'property="og:type" content="article"');
   if (headExtra) head = head.replace("</head>", headExtra + "\n</head>");
   return head + HEADER + inner + FOOTER;
 }
 
-// Keep the first render of blog pages independent of Google's font stylesheet.
-const blogScriptVersion = require("node:crypto").createHash("sha256")
+// Version shared assets so the enquiry and print controls use their matching scripts and styles.
+const scriptVersion = require("node:crypto").createHash("sha256")
   .update(fs.readFileSync(path.join(ROOT, "main.js"))).digest("hex").slice(0, 12);
 
-function prepareBlogPage(html, route) {
-  const isBlog = route === "/blog" || route.startsWith("/blog/");
-  if (!isBlog && !html.includes('href="/blog/')) return html;
+const styleVersion = require("node:crypto").createHash("sha256")
+  .update(fs.readFileSync(path.join(ROOT, "style.css"))).digest("hex").slice(0, 12);
 
-  // Reuse the same cached script when a reader follows an article link.
-  html = html.replace('<script src="/main.js">', `<script src="/main.js?v=${blogScriptVersion}">`);
-  if (!isBlog) return html;
+function preparePage(html, route) {
+  html = html.replace('href="/style.css"', `href="/style.css?v=${styleVersion}"`);
+  html = html.replace(/aria-selected="(true|false)" data-type=/g, 'aria-pressed="$1" data-type=');
+  const isBlog = route === "/blog" || route.startsWith("/blog/");
+
+  // Reuse one script version across the site.
+  html = html.replace('<script src="/main.js">', `<script src="/main.js?v=${scriptVersion}">`);
+  // Keep the public support link usable for readers and crawlers without JavaScript.
+  html = html.replaceAll('<a href="mailto:support@rupeevo.com">support@rupeevo.com</a>',
+    '<!--email_off--><a href="mailto:support@rupeevo.com">support@rupeevo.com</a><!--/email_off-->');
+  if (!html.includes('property="og:image"')) {
+    html = html.replace("</head>", '<meta property="og:image" content="https://www.rupeevo.com/images/rupeevo-car-finance.webp">\n</head>');
+  }
+  if (!isBlog && route !== "/used-car-loan") return html;
+  if (route.startsWith("/blog/") && !/<meta\b[^>]*\bname=["'](?:robots|googlebot)["']/i.test(html)) {
+    html = html.replace("</head>", '<meta name="robots" content="max-image-preview:large">\n</head>');
+  }
   return html.replace('<link href="https://fonts.googleapis.com/css2?',
     '<link media="print" data-blog-fonts href="https://fonts.googleapis.com/css2?');
+}
+
+const productRoutes = new Map([
+  ["/new-car-loan", "new-car"],
+  ["/used-car-loan", "used-car"],
+  ["/loan-against-car", "car-against"],
+  ["/top-up-loan", "top-up"],
+  ["/car-loan-balance-transfer", "balance-transfer"],
+  ["/personal-loan", "personal"],
+  ["/business-loan", "business"],
+  ["/home-loan", "home"],
+  ["/blog/what-is-a-top-up-loan", "top-up"],
+  ["/blog/used-car-loan-documents-checklist", "used-car"]
+]);
+
+function prepareEnquiries(html, route) {
+  // Carry a single, unambiguous in-article enquiry choice into the common buttons.
+  const enquiry = /href="(?:https:\/\/www\.rupeevo\.com)?\/contact\?loan=(new-car|used-car|car-against|top-up|balance-transfer|personal|business|home)#apply"/g;
+  let loan = productRoutes.get(route);
+  if (!loan && route.startsWith("/blog/")) {
+    const products = new Set(Array.from(html.matchAll(enquiry), match => match[1]));
+    if (products.size === 1) loan = products.values().next().value;
+  }
+  if (loan) html = html.replaceAll('href="/contact#apply"', 'href="/contact?loan=' + loan + '#apply"');
+  html = html.replaceAll("Jhandewalan Extb, New Delhi - 55", "Jhandewalan Extn, New Delhi")
+    .replaceAll("Jhandewalan Extn, New Delhi - 11055", "Jhandewalan Extn, New Delhi");
+  return html.replace('<p class="foot-note">Contact: <a href="tel:+919582999241">9582999241</a></p>',
+    '<p class="foot-note">Calls · <a href="tel:+919582999241">9582999241</a></p>\n' +
+    '      <p class="foot-note">WhatsApp · <a href="https://wa.me/918766386613" rel="noopener noreferrer">8766386613</a></p>');
 }
 
 // Static product pages and CMS pages share the same public navigation.
@@ -122,7 +165,7 @@ function applySiteHeaders(directory, template) {
       return attr;
     });
     const pageHtml = html.replace(/<header class="site-header">[\s\S]*?<\/header>/, () => header);
-    fs.writeFileSync(file, prepareBlogPage(pageHtml, route));
+    fs.writeFileSync(file, preparePage(prepareEnquiries(pageHtml, route), route));
   }
 }
 
@@ -146,12 +189,27 @@ function blogPostPage(p) {
     `<meta property="article:published_time" content="${esc(p.published_at)}">\n` +
     `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>`;
   // Let readers start the opening paragraph while the cover downloads.
-  const body = sanitize(p.body);
+  let body = sanitize(p.body);
+  // Keep citations readable when the original source URL is retired.
+  if (p.slug === "india-market-brief-2026-12-14") {
+    body = body.replace(
+      '<a href="https://sbi.bank.in/web/personal-banking/loans/auto-loans/certified-pre-owned-car-loan" rel="noopener">SBI certified pre-owned car loan eligibility and repayment terms</a>',
+      '<em>Source — State Bank of India, Certified Pre Owned Car Loan, eligibility and repayment terms as checked on 14 December 2026</em>'
+    );
+  }
+  if (p.slug === "india-market-brief-2026-12-12") {
+    body = body.replace(
+      '<a href="https://parivahan.gov.in/parivahan/sites/default/files/DownloadForm/form%2035.pdf" rel="noopener">Parivahan’s Form 35</a>',
+      '<a href="https://mparivahan.parivahan.gov.in/mstatic/english/rc-info-hp-termination.html" rel="noopener">Parivahan’s hypothecation termination and Form 35 guidance</a>'
+    );
+  }
   const intro = body.match(/^\s*<p>[\s\S]*?<\/p>/);
+  const productLink = /href="(?:https:\/\/www\.rupeevo\.com)?\/contact[?]loan=used-car#apply"/.test(body) && !body.includes('/used-car-loan"')
+    ? '<p><a href="/used-car-loan">Estimate your used car loan EMI and upfront costs</a></p>' : "";
   const article = intro ? intro[0] + cover + body.slice(intro[0].length) : cover + body;
-  const inner = pageHero(p.title, `Published ${dateText(p.published_at)}`,
+  const inner = pageHero(p.title, `Published by Rupeevo · ${dateText(p.published_at)}`,
       '<a href="/">Home</a> / <a href="/blog">Blog</a> / Article') +
-    `<section class="section"><div class="wrap"><article class="prose">${article}
+    `<section class="section"><div class="wrap"><article class="prose">${article}${productLink}
   <p class="note">Want to see what a loan would cost you? <a class="link" href="/emi-calculator">Open the EMI calculator</a></p>
 </article></div></section>\n` + CTA;
   return page({ title: `${p.title} | ${NAME}`, desc: p.description || p.title, urlPath: `/blog/${p.slug}`, inner, headExtra });
@@ -408,6 +466,20 @@ async function loadPosts() {
   const smPath = path.join(DIST, "sitemap.xml");
   let sm = fs.readFileSync(smPath, "utf8");
   const existingUrls = new Set(Array.from(sm.matchAll(/<loc>([^<]+)<\/loc>/g), (match) => match[1]));
+  // Listing modification dates follow content updates, including later CMS publishes.
+  function updateListing(route, rows) {
+    const latest = rows.map(p => dateIso(p.updated_at || p.published_at)).sort().pop();
+    if (!latest) return;
+    const loc = `<loc>${SITE}${route}</loc>`;
+    const start = sm.indexOf(loc + "<lastmod>");
+    if (start < 0) return;
+    const offset = start + loc.length + "<lastmod>".length;
+    const current = sm.slice(offset, offset + 10);
+    if (latest > current) sm = sm.slice(0, offset) + latest + sm.slice(offset + 10);
+  }
+  updateListing("/blog", blogs);
+  updateListing("/web-stories", okStories);
+  updateListing("/", blogs.concat(okStories));
   const add = [
     ...(reports.length ? [{ loc: "/market-watch/archive", d: reports[0].published_at }] : []),
     ...blogs.map((p) => ({ loc: `/blog/${p.slug}`, d: p.updated_at || p.published_at })),

@@ -101,8 +101,8 @@ h1, h2, h3 { font-family: var(--display); line-height: 1.1; margin: 0; letter-sp
 .calc-title { font-size: 1.3rem; margin-bottom: 16px; }
 .tabs { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 22px; }
 .tabs button { font: 500 .95rem/1.2 var(--body); padding: 10px 8px; border-radius: 8px; border: 1.5px solid var(--line); background: #fff; color: var(--muted); cursor: pointer; }
-.tabs button[aria-selected="true"] { background: var(--black); border-color: var(--black); color: #fff; }
-.tabs button:hover:not([aria-selected="true"]) { border-color: var(--black); color: var(--black); }
+.tabs button[aria-pressed="true"] { background: var(--black); border-color: var(--black); color: #fff; }
+.tabs button:hover:not([aria-pressed="true"]) { border-color: var(--black); color: var(--black); }
 .field { margin-bottom: 18px; }
 .field-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
 .field-head label { font-weight: 500; }
@@ -564,3 +564,61 @@ input[type="range"]::-moz-range-thumb { width: 16px; height: 16px; border-radius
 @media (min-width: 1050px) { .home-loans.auto-products { grid-template-columns: repeat(5,minmax(0,1fr)); } .auto-products li { padding: 18px; } }
 @media (max-width: 700px) { .editorial-articles { grid-template-columns: 1fr; } }
 @media (max-width: 420px) { .hero-enquiry select, .hero-enquiry button { width: 100%; } }
+
+#enquiryFields { min-width: 0; padding: 0; margin: 0; border: 0; }
+#enquiryFields[disabled], .print-action[hidden] { display: none; }
+.print-action { margin-top: 14px; }
+#loan-papers { padding: 22px; border: 1px solid var(--line); border-radius: 12px; }
+#loan-papers h2 { margin-top: 0; }
+#loan-papers label { display: flex; align-items: baseline; gap: 12px; margin: 12px 0; }
+#loan-papers input { accent-color: var(--red); flex: none; width: 18px; height: 18px; }
+@media print {
+  .site-header, .site-footer, .cta-band, .print-action, .skip, #applyFromCalc,
+  #calculator .tabs, #calculator input[type="range"] { display: none !important; }
+  #calculator, #calculator * { color: black !important; background: white !important; box-shadow: none !important; }
+  #calculator, #loan-papers { break-inside: avoid; }
+  body:has(#loan-papers) main *:not(:has(#loan-papers)):not(#loan-papers):not(#loan-papers *) { display: none; }
+  body:has(#loan-papers) .section { padding: 0; }
+  #loan-papers::before { content: "Rupeevo  /  Used car loan documents"; font-weight: 700; }
+}
+
+@media (max-width: 760px) {
+  #apply .apply-grid { gap: 24px; }
+  #apply .contact-list { display: grid; grid-template-columns: 1fr 1fr; column-gap: 14px; margin-top: 16px; }
+  #apply .contact-list li { padding: 8px 0; overflow-wrap: anywhere; }
+  #apply .contact-list li:nth-child(n+3) { grid-column: 1 / -1; }
+}
+
+/* Used car purchase and repayment estimates */
+.used-intro { padding-block: clamp(30px, 4vw, 50px); }
+.used-intro .lead { max-width: 68ch; margin-top: 14px; }
+.used-intro nav { display: flex; gap: 10px 24px; flex-wrap: wrap; margin-top: 20px; }
+.used-intro nav a { font-weight: 700; font-size: .95rem; text-underline-offset: 5px; }
+.used-plan, .used-guide { padding-block: clamp(36px, 5vw, 72px); }
+.used-plan .calc { border: 1px solid var(--line); box-shadow: 0 10px 36px rgba(0,0,0,.08); }
+.used-plan .budget p a, .used-guide a { color: var(--red-d); font-weight: 700; text-underline-offset: 3px; }
+.cash-fields { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 16px; margin: 24px 0 16px; }
+.cash-fields label { font-weight: 700; font-size: .95rem; }
+.cash-fields input { width: 100%; padding: 12px; border-radius: 8px; border: 1px solid #949494; margin-top: 6px; font: 500 1.1rem var(--body); }
+.cash-result { padding: 18px 20px; background: var(--paper); border-left: 4px solid var(--red); }
+.cash-result p { margin: 0 0 6px; color: var(--muted); font-size: .94rem; }
+.cash-result strong { font: 800 1.5rem/1.2 var(--display); }
+.used-guide table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; text-align: right; }
+.used-guide th, .used-guide td { padding: 12px 6px; border-bottom: 1px solid #ccc; text-align: right; }
+.used-guide th:first-child, .used-guide caption { text-align: left; }
+.used-guide caption { font-size: .92rem; color: var(--muted); }
+.used-guide h3 { margin-top: 1.5em; }
+.used-guide .section-title { max-width: 26ch; }
+body[data-loan="used-car"] .cta-inner p { max-width: 60ch; margin-bottom: 0; }
+@media (max-width: 900px) {
+  .used-plan .two-col { grid-template-columns: minmax(0,1fr); gap: 32px; }
+  .used-plan .calc { grid-row: 1; }
+}
+@media (max-width: 500px) {
+  .used-guide table { font-size: .9rem; }
+  .used-guide th, .used-guide td { padding: 10px 3px; }
+  .used-intro nav { column-gap: 16px; }
+  .used-intro nav a { font-size: .88rem; }
+  .used-plan .tabs button { font-size: .86rem; }
+  .cash-fields { grid-template-columns: 1fr; gap: 12px; }
+}
