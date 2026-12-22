@@ -215,6 +215,7 @@ var CREDIT_SCORE_URL = "https://www.cibil.com/freecibilscore";
   /* ---------- Calculator (only on pages that have it) ---------- */
   var amount = $("amount"), tenure = $("tenure"), rate = $("rate");
   var currentType = "used-car";
+  var loanPicker = $("hero-product");
 
   function monthlyPayment(principal, months, annualRate) {
     var rate = annualRate / 1200;
@@ -245,12 +246,12 @@ var CREDIT_SCORE_URL = "https://www.cibil.com/freecibilscore";
     var P = Number(amount.value), n = Number(tenure.value), annual = Number(rate.value);
     var emi = monthlyPayment(P, n, annual);
     if (salePrice && currentType === "used-car") estimateCash();
-    var enquiry = $("calculatorEnquiry");
+    var enquiry = loanPicker ? $("applyFromCalc") : $("calculatorEnquiry");
     if (enquiry) enquiry.href = "/contact?loan=" + currentType + "&amount=" + P + "#apply";
     var total = emi * n, interest = total - P;
 
-    $("amountOut").textContent = words(P);
-    $("tenureOut").textContent = durationText(n);
+    $("amountOut").textContent = loanPicker ? inr(P) : words(P);
+    $("tenureOut").textContent = loanPicker && n % 12 ? n + " months" : durationText(n);
     $("rateOut").textContent = annual.toFixed(2).replace(/\.?0+$/, "") + "%";
     $("emi").textContent = inr(emi);
     $("principal").textContent = inr(P);
@@ -295,10 +296,16 @@ var CREDIT_SCORE_URL = "https://www.cibil.com/freecibilscore";
     }
     // Loan pages can set a starting loan type: <body data-loan="personal">
     var start = document.body.getAttribute("data-loan");
-    selectType(PRESETS[start] ? start : "used-car", true);
+    if (loanPicker) {
+      // Keep the user's budget when switching products on the home page.
+      loanPicker.addEventListener("change", function () { selectType(loanPicker.value, false); });
+      selectType(loanPicker.value, false);
+    } else {
+      selectType(PRESETS[start] ? start : "used-car", true);
+    }
 
     var applyBtn = $("applyFromCalc");
-    if (applyBtn) {
+    if (applyBtn && !loanPicker) {
       // Send calculator values to the apply form on the next page via the address
       applyBtn.addEventListener("click", function (e) {
         if ($("leadForm")) {
