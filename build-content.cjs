@@ -99,6 +99,8 @@ const styleVersion = require("node:crypto").createHash("sha256")
 
 function preparePage(html, route) {
   html = html.replace('href="/style.css"', `href="/style.css?v=${styleVersion}"`);
+  html = html.replace('href="/market-watch.css"', `href="/market-watch.css?v=${styleVersion}"`);
+  html = html.replace('href="/images/favicon.svg"', `href="/images/favicon.svg?v=${styleVersion}"`);
   html = html.replace(/aria-selected="(true|false)" data-type=/g, 'aria-pressed="$1" data-type=');
   const isBlog = route === "/blog" || route.startsWith("/blog/");
 
@@ -230,12 +232,12 @@ const AMP_BOILERPLATE =
 const STORY_CSS =
   "amp-story{font-family:'Helvetica Neue',Arial,sans-serif;color:#fff}" +
   "amp-story-page{background:#000}" +
-  ".bgfill{background:linear-gradient(160deg,#007868,#0a233e)}" +
+  ".bgfill{background:linear-gradient(160deg,#d0121b,#101010)}" +
   ".shade{background:linear-gradient(to top,rgba(0,0,0,.88),rgba(0,0,0,0) 62%)}" +
   "amp-story-grid-layer.txt{align-content:end;padding:24px 24px 72px}" +
   ".txt h1,.txt h2{font-size:34px;line-height:1.08;font-weight:800;margin:0 0 12px}" +
   ".txt p{font-size:19px;line-height:1.4;margin:0}" +
-  ".tag{display:inline-block;background:#007868;border-radius:6px;color:#fff;font-weight:700;font-size:13px;letter-spacing:.08em;text-transform:uppercase;padding:6px 10px;margin:0 0 14px}";
+  ".tag{display:inline-block;background:#d0121b;border-radius:6px;color:#fff;font-weight:700;font-size:13px;letter-spacing:.08em;text-transform:uppercase;padding:6px 10px;margin:0 0 14px}";
 
 function storyPage(p) {
   const url = `${SITE}/web-stories/${p.slug}`;
