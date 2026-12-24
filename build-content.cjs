@@ -150,11 +150,11 @@ function prepareEnquiries(html, route) {
 }
 
 // Static product pages and CMS pages share the same public navigation.
-function applySiteHeaders(directory, template) {
+function applySiteHeaders(directory, template, footer) {
   for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
     const file = path.join(directory, entry.name);
     if (entry.isDirectory()) {
-      applySiteHeaders(file, template);
+      applySiteHeaders(file, template, footer);
       continue;
     }
     if (!entry.name.endsWith(".html")) continue;
@@ -166,7 +166,9 @@ function applySiteHeaders(directory, template) {
       if (href !== "/" && route.startsWith(href + "/")) return attr + ' aria-current="location"';
       return attr;
     });
-    const pageHtml = html.replace(/<header class="site-header">[\s\S]*?<\/header>/, () => header);
+    const pageHtml = html
+      .replace(/<footer class="site-footer">[\s\S]*?<\/footer>/, () => footer)
+      .replace(/<header class="site-header">[\s\S]*?<\/header>/, () => header);
     fs.writeFileSync(file, preparePage(prepareEnquiries(pageHtml, route), route));
   }
 }
@@ -490,6 +492,7 @@ async function loadPosts() {
   sm = sm.replace("</urlset>", add + "</urlset>");
   fs.writeFileSync(smPath, sm, "utf8");
 
-  applySiteHeaders(DIST, HEADER.slice(0, HEADER.indexOf("</header>") + "</header>".length));
+  applySiteHeaders(DIST, HEADER.slice(0, HEADER.indexOf("</header>") + "</header>".length),
+    FOOTER.slice(FOOTER.indexOf('<footer class="site-footer">'), FOOTER.indexOf("</footer>") + "</footer>".length));
   console.log(`Built ${blogs.length} blog post(s) and ${okStories.length} web story(ies).`);
 })();

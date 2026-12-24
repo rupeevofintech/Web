@@ -297,6 +297,12 @@ var CREDIT_SCORE_URL = "https://www.cibil.com/freecibilscore";
     // Loan pages can set a starting loan type: <body data-loan="personal">
     var start = document.body.getAttribute("data-loan");
     if (loanPicker) {
+      document.querySelectorAll("[data-calc-type]").forEach(function (link) {
+        link.addEventListener("click", function () {
+          loanPicker.value = link.dataset.calcType;
+          selectType(loanPicker.value, false);
+        });
+      });
       // Keep the user's budget when switching products on the home page.
       loanPicker.addEventListener("change", function () { selectType(loanPicker.value, false); });
       selectType(loanPicker.value, false);
@@ -324,6 +330,10 @@ var CREDIT_SCORE_URL = "https://www.cibil.com/freecibilscore";
 
   if (form) {
     var params = new URLSearchParams(window.location.search);
+    var chosenCity = params.get("city");
+    if (chosenCity && /^[a-zA-Z][a-zA-Z .'-]{1,49}$/.test(chosenCity) && !form.elements.city.value) {
+      form.elements.city.value = chosenCity.trim();
+    }
     var qLoan = params.get("loan"), qAmount = params.get("amount");
     if (qLoan && LOAN_NAMES[qLoan]) $("loanType").value = qLoan;
     else if (document.body.getAttribute("data-loan") && LOAN_NAMES[document.body.getAttribute("data-loan")]) $("loanType").value = document.body.getAttribute("data-loan");
@@ -420,12 +430,38 @@ var CREDIT_SCORE_URL = "https://www.cibil.com/freecibilscore";
     if ($("enquiryFallback")) $("enquiryFallback").hidden = true;
   }
 
+  // The locations page works as a list of direct links without JS.
+  var citySearch = $("city-search");
+  if (citySearch) {
+    var locations = document.querySelectorAll("#city-list a");
+    var cityLoan = $("city-loan");
+    function updateCities() {
+      var count = 0;
+      var term = citySearch.value.trim().toLowerCase();
+      locations.forEach(function (link) {
+        var name = link.textContent.trim();
+        link.hidden = !(name + " " + link.dataset.alias).toLowerCase().includes(term);
+        if (!link.hidden) count++;
+        var query = new URLSearchParams({ city: name });
+        if (cityLoan.value) query.set("loan", cityLoan.value);
+        link.href = "/contact?" + query.toString() + "#apply";
+      });
+      $("other-city").href = cityLoan.value ? "/contact?loan=" + cityLoan.value + "#apply" : "/contact#apply";
+      $("city-status").textContent = count ? count + (count === 1 ? " city" : " cities") : "No match. Use the link below to enter your city.";
+    }
+    $("city-filters").hidden = false;
+    citySearch.addEventListener("input", updateCities);
+    cityLoan.addEventListener("change", updateCities);
+    window.addEventListener("pageshow", updateCities);
+    updateCities();
+  }
+
   /* ---------- Hero slider ---------- */
   var slider = document.querySelector(".hero-slider");
   if (slider) {
     var slides = slider.querySelectorAll(".slide");
     var dotBtns = slider.querySelectorAll(".dot-btn");
-    var idx = 0, timer = null;
+    var idx = 0;
 
     var go = function (n) {
       idx = (n + slides.length) % slides.length;
@@ -439,29 +475,20 @@ var CREDIT_SCORE_URL = "https://www.cibil.com/freecibilscore";
         if (i === idx) d.setAttribute("aria-current", "true"); else d.removeAttribute("aria-current");
       });
     };
-    var stop = function () { if (timer) { clearInterval(timer); timer = null; } };
-    var start = function () { if (reduceMotion || timer) return; timer = setInterval(function () { go(idx + 1); }, 6000); };
-
     $("prevSlide").addEventListener("click", function () { go(idx - 1); });
     $("nextSlide").addEventListener("click", function () { go(idx + 1); });
     dotBtns.forEach(function (d, i) { d.addEventListener("click", function () { go(i); }); });
-    slider.addEventListener("mouseenter", stop);
-    slider.addEventListener("mouseleave", start);
-    slider.addEventListener("focusin", stop);
-    slider.addEventListener("focusout", start);
-
     var x0 = null;
-    slider.addEventListener("touchstart", function (e) { x0 = e.touches[0].clientX; stop(); }, { passive: true });
+    slider.addEventListener("touchstart", function (e) { x0 = e.touches[0].clientX; }, { passive: true });
     slider.addEventListener("touchend", function (e) {
       if (x0 !== null) {
         var dx = e.changedTouches[0].clientX - x0;
         if (Math.abs(dx) > 50) go(idx + (dx < 0 ? 1 : -1));
       }
-      x0 = null; start();
+      x0 = null;
     }, { passive: true });
 
     go(0);
-    start();
   }
 
   // Prefetch only nearby articles. Native navigation still handles links and Back.
