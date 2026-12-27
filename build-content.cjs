@@ -144,9 +144,9 @@ function prepareEnquiries(html, route) {
   if (loan) html = html.replaceAll('href="/contact#apply"', 'href="/contact?loan=' + loan + '#apply"');
   html = html.replaceAll("Jhandewalan Extb, New Delhi - 55", "Jhandewalan Extn, New Delhi")
     .replaceAll("Jhandewalan Extn, New Delhi - 11055", "Jhandewalan Extn, New Delhi");
-  return html.replace('<p class="foot-note">Contact: <a href="tel:+919582999241">9582999241</a></p>',
-    '<p class="foot-note">Calls · <a href="tel:+919582999241">9582999241</a></p>\n' +
-    '      <p class="foot-note">WhatsApp · <a href="https://wa.me/918766386613" rel="noopener noreferrer">8766386613</a></p>');
+  return html.replace('<p class="foot-note">Contact: <a href="tel:+918766386613">+91 8766386613</a></p>',
+    '<p class="foot-note">Calls · <a href="tel:+918766386613">+91 8766386613</a></p>\n' +
+    '      <p class="foot-note">WhatsApp · <a href="https://wa.me/918766386613" rel="noopener noreferrer">+91 8766386613</a></p>');
 }
 
 // Static product pages and CMS pages share the same public navigation.

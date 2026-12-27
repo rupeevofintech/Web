@@ -1,5 +1,5 @@
 /* ============ SETTINGS: change these lines ============ */
-// Your WhatsApp number with country code, digits only. Example: "919876543210"
+// Your WhatsApp number with country code, digits only. Example: "918766386613"
 var WHATSAPP_NUMBER = "918766386613";
 // Leave this empty. Leads go to your WhatsApp number above.
 var FORM_ENDPOINT = "";
